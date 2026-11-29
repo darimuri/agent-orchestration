@@ -3,7 +3,6 @@
  * self-read, root override, receiver implementation, or automatic retry.
  * External launch custody and reviewed framing remain invocation gates.
  */
-#define _GNU_SOURCE
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
