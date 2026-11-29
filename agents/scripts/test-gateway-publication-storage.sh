@@ -60,7 +60,10 @@ node "$helper" prepare;node "$helper" check
 snapshot > "$scratch/after";cmp "$scratch/before" "$scratch/after"
 # Negative existing state is never repaired by prepare/check.
 chmod 02700 "$target";reject node "$helper" check;reject_prepare
-[[ "$(stat -c %a "$target")" == 2700 ]];chmod 0700 "$target"
+[[ "$(stat -c %a "$target")" == 2700 ]]
+# GNU directory chmod can preserve setgid unless it is explicitly cleared.
+chmod g-s "$target";chmod 0700 "$target"
+[[ "$(stat -c %a "$target")" == 700 ]]
 chown 1000:1001 "$target";reject node "$helper" check;chown 1000:1000 "$target"
 ln "$store/records.img" "$store/hardlink";reject_prepare;rm "$store/hardlink"
 GITHUB_GATEWAY_PUBLICATION_RECORDS_BYTES=134217728 reject_prepare
