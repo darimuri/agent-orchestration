@@ -219,6 +219,63 @@ static int test_scalars_sha_arguments(void)
     CHECK(!m_component(long_name,97,false));
     return 0;
 }
+/* Independent golden oracle: R2 sections 3-4, Buzz
+ * 0bccb0de373efacd662e0a5e5072d93568b94b71070e94af7b97b474d3b90870.
+ * Literal values come from f_reset/f_add inputs, not serializer output or
+ * production constants. Six ancestors precede the separate .scratch root.
+ * Nodes 7/8/9 are age30-a/owner-entry.txt/build.json: reversed insertion
+ * must sort build.json first. Linux octal modes are 040755/040700/0100600.
+ * Root yields dot, dot-dot, age30-a; child yields dot, dot-dot and both files:
+ * seven entries, 1+2+7+1+2+15+10=38 name bytes, two scope directories.
+ * Fixed clock stays at 1000. SHA-256 was independently calculated with Node
+ * crypto over these literal UTF-8 bytes including LF, excluding C NUL.
+ */
+static int test_canonical_report_vector(void)
+{
+    static const char expected_report[]=
+        "{\"actor\":{\"effective_uid\":\"10001\",\"real_uid\":\"10001\",\"saved_uid\":\"10001\"},"
+        "\"ancestors\":[{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"100\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"0\"},"
+        "{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"101\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"1\"},"
+        "{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"102\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"2\"},"
+        "{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"103\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"3\"},"
+        "{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"104\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"4\"},"
+        "{\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"105\",\"mode\":\"16877\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"0\"},"
+        "\"ordinal\":\"5\"}],"
+        "\"candidates\":[{\"basename\":\"build.json\",\"containing_directory\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"107\",\"mode\":\"16832\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"10001\"},"
+        "\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"109\",\"mode\":\"33152\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"1\",\"size\":\"10\",\"uid\":\"10001\"},"
+        "\"relative_path\":\"age30-a/build.json\"},"
+        "{\"basename\":\"owner-entry.txt\",\"containing_directory\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"107\",\"mode\":\"16832\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"10001\"},"
+        "\"identity\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"108\",\"mode\":\"33152\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"1\",\"size\":\"10\",\"uid\":\"10001\"},"
+        "\"relative_path\":\"age30-a/owner-entry.txt\"}],"
+        "\"complete\":true,\"counters\":{\"candidate_occurrences\":\"2\",\"entry_name_bytes\":\"38\",\"scope_directories\":\"2\",\"yielded_entries\":\"7\"},"
+        "\"monotonic\":{\"end_ns\":\"1000\",\"start_ns\":\"1000\"},"
+        "\"nonce\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"pins\":{\"contract_sha256\":\"7021e3138026803dbc0f13df48b024ade7ff7750869f5d426d7e88a48dc905d2\",\"helper_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"runtime_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"},"
+        "\"reason\":\"NONE\",\"root\":{\"ctime_ns\":\"100\",\"dev_major\":\"8\",\"dev_minor\":\"1\",\"gid\":\"10001\",\"inode\":\"106\",\"mode\":\"16832\",\"mount_id\":\"42\",\"mtime_ns\":\"-10\",\"nlink\":\"2\",\"size\":\"4096\",\"uid\":\"10001\"},"
+        "\"schema\":\"age30.et1.stage_m.report\",\"status\":\"COMPLETE_WITH_CANDIDATES\",\"version\":\"2\"}\n";
+    static const char expected_digest[]=
+        "a95a1ea99d10d899f81d16429871c555401cc255749706af84c18236fb1e95d8";
+    const size_t length=sizeof(expected_report)-1U;
+    unsigned parent;
+    f_reset();model.step=0;
+    parent=f_age("age30-a");
+    (void)f_add((int)parent,"owner-entry.txt",DT_REG);
+    (void)f_add((int)parent,"build.json",DT_REG);
+    CHECK(f_run()==0 && state.complete && state.candidate_count==2);
+    CHECK(length==2899U);
+    CHECK(model.observed==length && model.retained==length);
+    CHECK(memcmp(model.payload,expected_report,length)==0);
+    CHECK(model.payload[length]=='\0');
+    CHECK(model.payload[length-1U]=='\n');
+    CHECK(memchr(model.payload,'\n',length-1U)==NULL);
+    CHECK(strcmp(model.digest,expected_digest)==0);
+    return 0;
+}
+
 static int test_empty_and_candidates(void)
 {
     unsigned parent,child;
@@ -464,7 +521,8 @@ static int test_errors_serialization_transport(void)
 }
 int main(void)
 {
-    if(test_scalars_sha_arguments()!=0 || test_empty_and_candidates()!=0 ||
+    if(test_scalars_sha_arguments()!=0 || test_canonical_report_vector()!=0 ||
+       test_empty_and_candidates()!=0 ||
        test_max_name_and_duplicate()!=0 || test_post_next_accounting()!=0 ||
        test_depth_and_types()!=0 || test_custody_mount_mutation()!=0 ||
        test_caps()!=0 || test_errors_serialization_transport()!=0)return 1;
