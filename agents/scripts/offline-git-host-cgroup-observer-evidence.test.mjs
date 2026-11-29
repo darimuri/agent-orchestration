@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Readable } from 'node:stream';
-import { BASE,BASE_TREE,FILES,BOUND,OBJECTS,hash,run,strictJSON,decode,collectBytes,collectInput,buildNative,runtimePins,verifierSource,renderOwnerEntry } from './offline-git-host-cgroup-observer-evidence.mjs';
+import { BUILD_INPUTS,sourceIdentity,verifyBuildInputs,verifyBuildState,recheckPins,trusted,elfClosure,FILES,BOUND,OBJECTS,hash,run,strictJSON,decode,collectBytes,collectInput,buildNative,runtimePins,verifierSource,renderOwnerEntry } from './offline-git-host-cgroup-observer-evidence.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const git=args=>run('/usr/bin/git',args,root).trim();
@@ -14,12 +14,99 @@ const meta=()=>({dev:'1',ino:'2',mount:'3',mode:0o600,uid:0,gid:0,nlink:'1',size
 function snapshot(){return {version:1,status:'UNKNOWN',admission:false,qualified:false,assumptionsVerified:false,collectionComplete:true,atomic:false,cgroupDurability:'RUNTIME_ONLY',error:'none',errorErrno:0,objects:OBJECTS.map(name=>({name,status:'ok',size:name==='observer'?34528:2,before:meta(),after:meta(),base64:(name==='observer'?Buffer.alloc(34528):Buffer.from([255,0])).toString('base64')}))};}
 const bytes=m=>Buffer.from(JSON.stringify(m)+'\n');
 function refused(m){assert.throws(()=>decode(bytes(m)));}
-test('exact frozen five-file source allowance, all existing setup/observer/build bytes unchanged',()=>{
- assert.equal(git(['rev-parse',BASE+'^{tree}']),BASE_TREE);
- const changes=git(['diff','--name-only',BASE]).split('\n').filter(Boolean);assert(changes.every(p=>FILES.includes(p)),changes.join('\n'));
- const entries=git(['ls-tree','-r','--name-only',BASE]).split('\n');
- for(const p of entries.filter(p=>p!==FILES[4]))assert.deepEqual(fs.readFileSync(path.join(root,p)),spawnSync('/usr/bin/git',['show',BASE+':'+p],{cwd:root,maxBuffer:8388608}).stdout,p);
- for(const p of FILES.slice(0,4))assert(!entries.includes(p),p);
+const expectedInputs={
+ 'agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.c':{size:14999,sha256:'544e9dad1887e350d8c67c686274790abe609e2293768d26421898765f75591e'},
+ 'agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.test.c':{size:18933,sha256:'d941817785724ade00860831025f6bb400145038237e5871b6ff21d756057dd1'},
+ 'agents/scripts/build-offline-git-worker.mjs':{size:4444,sha256:'30f2e689e85b52c03bca8364d4c2efe0f18148138520af9e46f9e0e8902edefd'}
+};
+function sourceRepo(t){
+ const cwd=fs.mkdtempSync('/tmp/age30-observer-evidence-source-test-');t.after(()=>fs.rmSync(cwd,{recursive:true}));
+ const git=args=>run('/usr/bin/git',['-c','core.hooksPath=/dev/null','-c','commit.gpgsign=false',...args],cwd).trim();
+ git(['init','--quiet','--initial-branch=main']);
+ for(const name of Object.keys(expectedInputs)){const file=path.join(cwd,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.copyFileSync(path.join(root,name),file);fs.chmodSync(file,0o644);}
+ const commit=()=>{git(['add','--all']);git(['-c','user.name=Source Fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','synthetic source identity']);};
+ commit();return {cwd,git,commit};
+}
+const buildState=source=>({source,tools:{compiler:{size:100,sha256:'a'.repeat(64),aliases:[{ino:'1',link:null}]}},pythonModules:{module:{size:200,sha256:'b'.repeat(64)}},hostRuntimeClosures:{node:{loader:{size:300,sha256:'c'.repeat(64),aliases:[{ino:'2',link:'loader'}]}}},runtime:[{size:400,sha256:'d'.repeat(64)}]});
+test('reviewed input pins and clean current candidate inventory, independent of introduction diff',()=>{
+ assert.deepEqual(BUILD_INPUTS,expectedInputs);
+ const source=sourceIdentity();assert.equal(source.head,git(['rev-parse','HEAD']));assert.equal(source.tree,git(['rev-parse','HEAD^{tree}']));
+ assert.deepEqual(Object.keys(source.inventory).sort(),run('/usr/bin/git',['ls-files','-z']).split('\0').filter(Boolean).sort());
+ for(const [name,pin] of Object.entries(expectedInputs))assert.deepEqual(source.inventory[name],{mode:'100644',...pin});
+});
+test('unrelated clean committed changes with identical inputs are accepted, but a mid-build HEAD/tree change refuses',t=>{
+ const r=sourceRepo(t),before=sourceIdentity(r.cwd);fs.writeFileSync(path.join(r.cwd,'unrelated.txt'),'new committed history\n');r.commit();
+ const after=sourceIdentity(r.cwd);assert.notEqual(before.head,after.head);assert.notEqual(before.tree,after.tree);
+ for(const name of Object.keys(expectedInputs))assert.deepEqual(before.inventory[name],after.inventory[name]);
+ assert.deepEqual(after.inventory['unrelated.txt'],{mode:'100644',size:22,sha256:hash('new committed history\n')});
+ verifyBuildState(buildState(after),buildState(sourceIdentity(r.cwd)));
+ assert.throws(()=>verifyBuildState(buildState(before),buildState(after)),/source_changed/);
+});
+for(const name of Object.keys(expectedInputs))test('changed required input refuses after a clean commit: '+name,t=>{
+ const r=sourceRepo(t);fs.appendFileSync(path.join(r.cwd,name),'\n/* changed */\n');r.commit();assert.throws(()=>sourceIdentity(r.cwd),/build_input_identity/);
+});
+test('dirty, staged, untracked and hidden-dirty source refuse; no source acquisition from the index alone',t=>{
+ const r=sourceRepo(t),name=Object.keys(expectedInputs)[0],file=path.join(r.cwd,name),original=fs.readFileSync(file),before=sourceIdentity(r.cwd);
+ fs.appendFileSync(file,'dirty');assert.throws(()=>sourceIdentity(r.cwd),/clean_source_required/);
+ r.git(['add',name]);assert.throws(()=>sourceIdentity(r.cwd),/clean_source_required/);r.git(['reset','--quiet','HEAD',name]);fs.writeFileSync(file,original);
+ const untracked=path.join(r.cwd,'untracked-source');fs.writeFileSync(untracked,'new');assert.throws(()=>sourceIdentity(r.cwd),/clean_source_required/);fs.unlinkSync(untracked);
+ r.git(['update-index','--assume-unchanged',name]);fs.appendFileSync(file,'hidden');assert.throws(()=>sourceIdentity(r.cwd),/source_bytes/);fs.writeFileSync(file,original);r.git(['update-index','--no-assume-unchanged',name]);
+ assert.deepEqual(sourceIdentity(r.cwd),before);
+});
+test('wrong size, digest, mode or missing reviewed input refuses',t=>{
+ const r=sourceRepo(t),inventory=sourceIdentity(r.cwd).inventory,name=Object.keys(expectedInputs)[0];
+ for(const change of [p=>p.size++,p=>p.sha256='0'.repeat(64),p=>p.mode='100755']){const bad=structuredClone(inventory);change(bad[name]);assert.throws(()=>verifyBuildInputs(bad),/build_input_identity/);}
+ const missing=structuredClone(inventory);delete missing[name];assert.throws(()=>verifyBuildInputs(missing),/build_input_identity/);
+ fs.chmodSync(path.join(r.cwd,name),0o755);r.commit();assert.throws(()=>sourceIdentity(r.cwd),/build_input_identity/);
+});
+test('build-state recheck refuses detectable source/tool/Python/host-runtime/runtime drift',t=>{
+ const r=sourceRepo(t),before=buildState(sourceIdentity(r.cwd));verifyBuildState(before,structuredClone(before));
+ for(const [key,reason,mutate] of [['source','source_changed',s=>s.source.head='0'.repeat(40)],['tools','tool_changed',s=>s.tools.compiler.sha256='0'.repeat(64)],['tools','tool_changed',s=>s.tools.compiler.aliases[0].ino='9'],['pythonModules','python_changed',s=>s.pythonModules.module.size++],['hostRuntimeClosures','host_runtime_changed',s=>s.hostRuntimeClosures.node.loader.aliases[0].link='other'],['runtime','runtime_changed',s=>s.runtime[0].sha256='0'.repeat(64)]]){
+  const after=structuredClone(before);mutate(after);assert.throws(()=>verifyBuildState(before,after),new RegExp(reason));
+  const absent=structuredClone(before);delete absent[key];assert.throws(()=>verifyBuildState(before,absent),new RegExp(reason));
+ }
+ fs.writeFileSync(path.join(r.cwd,'mid-build-untracked'),'drift');assert.throws(()=>sourceIdentity(r.cwd),/clean_source_required/);
+});
+test('recheckPins preserves real loader/libc requested alias ancestry, canonical paths and tool keys',()=>{
+ const aliases=['/lib64/ld-linux-x86-64.so.2','/lib/x86_64-linux-gnu/libc.so.6'];
+ for(const requested of [...aliases,...aliases.map(p=>trusted(p).path),'/usr/bin/git']){
+  const pin=trusted(requested),entries={[pin.path]:pin},after=recheckPins(entries);
+  assert.deepEqual(after,entries);assert.deepEqual(Object.keys(after),[pin.path]);
+  assert.equal(after[pin.path].aliases[0].path,requested);assert.deepEqual(after[pin.path].aliases,pin.aliases);
+  // Tools/Python maps use requested keys rather than canonical closure keys.
+  assert.deepEqual(recheckPins({[requested]:pin}),{[requested]:pin});
+ }
+});
+test('actual elfClosure alias-containing pins round trip through the production recheck helper',()=>{
+ const node=trusted(process.execPath).path,loader='/lib64/ld-linux-x86-64.so.2',libc='/lib/x86_64-linux-gnu/libc.so.6';
+ const closure=elfClosure(process.execPath,(file,args)=>{
+  assert.equal(file,'/usr/bin/readelf');assert.deepEqual(args.slice(0,2),['-l','-d']);
+  return args[2]===node?'Requesting program interpreter: '+loader+']\n (NEEDED) Shared library: [libc.so.6]\n':'';
+ });
+ for(const requested of [loader,libc])assert.equal(closure[trusted(requested).path].aliases[0].path,requested);
+ assert.equal(Object.keys(closure).length,3);assert.deepEqual(recheckPins(closure),closure);
+ const before=buildState({});before.hostRuntimeClosures={node:closure};
+ const after=structuredClone(before);after.hostRuntimeClosures.node=recheckPins(closure);verifyBuildState(before,after);
+});
+test('recheckPins rejects malformed maps, pin records and missing or invalid original-path metadata',()=>{
+ const pin=trusted('/lib64/ld-linux-x86-64.so.2'),key=pin.path;
+ for(const bad of [null,undefined,[],new Map()])assert.throws(()=>recheckPins(bad),/recheck_pin_map/);
+ for(const bad of [null,[],{}, {...pin,path:'relative'}, {...pin,size:-1}, {...pin,size:NaN}, {...pin,sha256:'bad'}, {...pin,aliases:null}, {...pin,aliases:[]}])assert.throws(()=>recheckPins({[key]:bad}),/recheck_pin_shape/);
+ assert.throws(()=>recheckPins({relative:pin}),/recheck_pin_shape/);
+ for(const mutate of [p=>p.aliases=new Array(1),p=>p.aliases[0]=null,p=>delete p.aliases[0].path,p=>p.aliases[0].path='',p=>p.aliases[0].path='relative',p=>p.aliases[0].path='/bad\0path',p=>delete p.aliases[0].dev,p=>p.aliases[0].ino=1,p=>p.aliases[0].mode='bad',p=>p.aliases[0].link=1,p=>p.aliases[1]={}]){
+  const bad=structuredClone(pin);mutate(bad);assert.throws(()=>recheckPins({[key]:bad}),/recheck_alias_shape/);
+ }
+});
+test('rechecked real pins still reject changed canonical entry, resolution, bytes and alias identity',()=>{
+ const pin=trusted('/lib64/ld-linux-x86-64.so.2'),key=pin.path,closure={[key]:pin},before=buildState({});before.hostRuntimeClosures={node:closure};
+ const actual=recheckPins(closure);
+ for(const mutate of [c=>delete c[key],c=>{c['/different']=c[key];delete c[key];},c=>c[key].path='/different',c=>c[key].size++,c=>c[key].sha256='0'.repeat(64),c=>c[key].aliases[0].dev='999',c=>c[key].aliases[0].ino='999',c=>c[key].aliases[0].mode^=1,c=>c[key].aliases[0].link='different']){
+  const after=structuredClone(before);after.hostRuntimeClosures.node=structuredClone(actual);mutate(after.hostRuntimeClosures.node);assert.throws(()=>verifyBuildState(before,after),/host_runtime_changed/);
+ }
+ // Model a changed original alias resolution by selecting a different trusted file;
+ // no system path is replaced. The full rechecked identity must still refuse.
+ const retargeted=structuredClone(closure);retargeted[key].aliases[0].path='/usr/bin/git';
+ const after=structuredClone(before);after.hostRuntimeClosures.node=recheckPins(retargeted);assert.throws(()=>verifyBuildState(before,after),/host_runtime_changed/);
 });
 test('fixed read-only native scope and independent literal oracle',()=>{
  const s=read(FILES[0]),fixture=read(FILES[1]);

@@ -799,8 +799,8 @@ execution; missing tools are failures. No privileged reproduction is authorized.
 
 ### Separate observer-evidence export (source-only, AGE30)
 
-This extension is bound to base `1ad21c92ff5a181f2eede7e74ca03d8dd65291c7`
-and tree `bb32c3339a530d96910e3710129803c042a6b95f`. It adds only
+The original extension was introduced from base `1ad21c92ff5a181f2eede7e74ca03d8dd65291c7`
+and tree `bb32c3339a530d96910e3710129803c042a6b95f`. It added only
 `host-cgroup-observer-evidence-read.c`, its separate `.test.c`,
 `offline-git-host-cgroup-observer-evidence.mjs` and its `.test.mjs`, plus this
 runbook appendix. Observer/setup, the earlier evidence reader and all earlier
@@ -900,21 +900,52 @@ per-boundary IO faults/first error/no later reads, short/EINTR/EPIPE refusal,
 parent/leaf enumeration, dirty kernel-unwritten padding and exported zeros,
 worst-case metadata/base64 output bounds, strict collector retention/hashes/false
 flags, and verifier pins/seals/held-input continuity. Source fixture results are
-synthetic and cannot qualify the host. Record exact HEAD/tree and five source
-hashes in the same validation shell; before committing, working source hashes
-identify the tested candidate, not the base SHA alone. Report full-suite baseline
+synthetic and cannot qualify the host. Record exact HEAD/tree and the full tracked
+source inventory in the same validation shell. Working source hashes identify the
+candidate before committing; run the preparation guards from its clean commit. Report full-suite baseline
 or environment failures separately; do not infer full-green or CI from a focused
 pass. Preserve complete logs and artifacts outside disposable tmpfs before exit.
 
-After a clean reviewed descendant containing exactly these five changed paths,
-nonroot preparation is:
+From a clean reviewed current checkout, nonroot preparation is:
 
 ```sh
 node agents/scripts/offline-git-host-cgroup-observer-evidence.mjs prepare
 ```
 
-This refuses dirty/wrong-base/wrong-scope checkouts. It retains source/tool/Python
-import/runtime/command inventories, builds and inspects the new reader without
+Preparation gates on the following reviewed build-input bytes and regular-file
+mode100644, rather than the historical whole-repository five-path introduction
+diff or ancestry. Unrelated committed history with these identical inputs is
+accepted; the actual current HEAD/tree is recorded, never replaced by the old
+base identity.
+
+| Build input | Bytes | SHA256 |
+|---|---:|---|
+| `agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.c` | 14999 | `544e9dad1887e350d8c67c686274790abe609e2293768d26421898765f75591e` |
+| `agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.test.c` | 18933 | `d941817785724ade00860831025f6bb400145038237e5871b6ff21d756057dd1` |
+| `agents/scripts/build-offline-git-worker.mjs` | 4444 | `30f2e689e85b52c03bca8364d4c2efe0f18148138520af9e46f9e0e8902edefd` |
+
+Dirty/staged/untracked source, changed/missing/wrong-mode pinned inputs or wrong
+size/hash refuse. The full tracked-file inventory records modes, sizes and SHA256
+(including symlink bytes without following the final symlink), and verifies actual
+bytes against HEAD, including files hidden from status by index flags. Ignored
+private scratch is not traversed. Successful preparation requires identical clean
+HEAD/tree and inventories before/after each build and across both build phases.
+Detectable source, tool, Python-module, host-runtime closure or runtime drift
+refuses; these endpoint checks do not claim atomicity or detect a transient change
+restored between observations. Tool and closure rechecks compare their full
+recorded identities, including alias metadata.
+
+`build.json` retains the actual `sourceBefore`/`sourceAfter` inventories,
+reviewed `buildInputs`, existing exporter HEAD/tree and source hashes, plus
+source/tool/Python import/runtime/command evidence. An after-inventory is attempted
+on build failure too; failed rechecks are explicit. `prepare.json` retains the
+whole preparation's source identities and sanitizer directory when reached.
+Both keep UNKNOWN, admission/qualified/assumptionsVerified false and
+productionExecuted=false; no privileged reader or observer is executed.
+Missing compiler/binutils/Python or failed mandatory fixtures remain failures,
+never skips or host qualification. Tests must run from a clean committed candidate;
+a dirty candidate is deliberately refused by the same gate used for preparation.
+The preparer builds and inspects the new reader without
 executing it, and runs separate hardened and sanitizer fixtures. A separate inert
 `owner-entry.txt` pins the new reader digest and runtime and names only
 `age30-observer-evidence-read-v1`. Its isolated Python verifier hashes bounded
