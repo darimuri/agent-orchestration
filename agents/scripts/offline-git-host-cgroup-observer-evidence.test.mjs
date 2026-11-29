@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { Readable } from 'node:stream';
-import { BUILD_INPUTS,sourceIdentity,verifyBuildInputs,verifyBuildState,FILES,BOUND,OBJECTS,hash,run,strictJSON,decode,collectBytes,collectInput,buildNative,runtimePins,verifierSource,renderOwnerEntry } from './offline-git-host-cgroup-observer-evidence.mjs';
+import { BUILD_INPUTS,sourceIdentity,verifyBuildInputs,verifyBuildState,recheckPins,trusted,elfClosure,FILES,BOUND,OBJECTS,hash,run,strictJSON,decode,collectBytes,collectInput,buildNative,runtimePins,verifierSource,renderOwnerEntry } from './offline-git-host-cgroup-observer-evidence.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const git=args=>run('/usr/bin/git',args,root).trim();
@@ -66,6 +66,47 @@ test('build-state recheck refuses detectable source/tool/Python/host-runtime/run
   const absent=structuredClone(before);delete absent[key];assert.throws(()=>verifyBuildState(before,absent),new RegExp(reason));
  }
  fs.writeFileSync(path.join(r.cwd,'mid-build-untracked'),'drift');assert.throws(()=>sourceIdentity(r.cwd),/clean_source_required/);
+});
+test('recheckPins preserves real loader/libc requested alias ancestry, canonical paths and tool keys',()=>{
+ const aliases=['/lib64/ld-linux-x86-64.so.2','/lib/x86_64-linux-gnu/libc.so.6'];
+ for(const requested of [...aliases,...aliases.map(p=>trusted(p).path),'/usr/bin/git']){
+  const pin=trusted(requested),entries={[pin.path]:pin},after=recheckPins(entries);
+  assert.deepEqual(after,entries);assert.deepEqual(Object.keys(after),[pin.path]);
+  assert.equal(after[pin.path].aliases[0].path,requested);assert.deepEqual(after[pin.path].aliases,pin.aliases);
+  // Tools/Python maps use requested keys rather than canonical closure keys.
+  assert.deepEqual(recheckPins({[requested]:pin}),{[requested]:pin});
+ }
+});
+test('actual elfClosure alias-containing pins round trip through the production recheck helper',()=>{
+ const node=trusted(process.execPath).path,loader='/lib64/ld-linux-x86-64.so.2',libc='/lib/x86_64-linux-gnu/libc.so.6';
+ const closure=elfClosure(process.execPath,(file,args)=>{
+  assert.equal(file,'/usr/bin/readelf');assert.deepEqual(args.slice(0,2),['-l','-d']);
+  return args[2]===node?'Requesting program interpreter: '+loader+']\n (NEEDED) Shared library: [libc.so.6]\n':'';
+ });
+ for(const requested of [loader,libc])assert.equal(closure[trusted(requested).path].aliases[0].path,requested);
+ assert.equal(Object.keys(closure).length,3);assert.deepEqual(recheckPins(closure),closure);
+ const before=buildState({});before.hostRuntimeClosures={node:closure};
+ const after=structuredClone(before);after.hostRuntimeClosures.node=recheckPins(closure);verifyBuildState(before,after);
+});
+test('recheckPins rejects malformed maps, pin records and missing or invalid original-path metadata',()=>{
+ const pin=trusted('/lib64/ld-linux-x86-64.so.2'),key=pin.path;
+ for(const bad of [null,undefined,[],new Map()])assert.throws(()=>recheckPins(bad),/recheck_pin_map/);
+ for(const bad of [null,[],{}, {...pin,path:'relative'}, {...pin,size:-1}, {...pin,size:NaN}, {...pin,sha256:'bad'}, {...pin,aliases:null}, {...pin,aliases:[]}])assert.throws(()=>recheckPins({[key]:bad}),/recheck_pin_shape/);
+ assert.throws(()=>recheckPins({relative:pin}),/recheck_pin_shape/);
+ for(const mutate of [p=>p.aliases=new Array(1),p=>p.aliases[0]=null,p=>delete p.aliases[0].path,p=>p.aliases[0].path='',p=>p.aliases[0].path='relative',p=>p.aliases[0].path='/bad\0path',p=>delete p.aliases[0].dev,p=>p.aliases[0].ino=1,p=>p.aliases[0].mode='bad',p=>p.aliases[0].link=1,p=>p.aliases[1]={}]){
+  const bad=structuredClone(pin);mutate(bad);assert.throws(()=>recheckPins({[key]:bad}),/recheck_alias_shape/);
+ }
+});
+test('rechecked real pins still reject changed canonical entry, resolution, bytes and alias identity',()=>{
+ const pin=trusted('/lib64/ld-linux-x86-64.so.2'),key=pin.path,closure={[key]:pin},before=buildState({});before.hostRuntimeClosures={node:closure};
+ const actual=recheckPins(closure);
+ for(const mutate of [c=>delete c[key],c=>{c['/different']=c[key];delete c[key];},c=>c[key].path='/different',c=>c[key].size++,c=>c[key].sha256='0'.repeat(64),c=>c[key].aliases[0].dev='999',c=>c[key].aliases[0].ino='999',c=>c[key].aliases[0].mode^=1,c=>c[key].aliases[0].link='different']){
+  const after=structuredClone(before);after.hostRuntimeClosures.node=structuredClone(actual);mutate(after.hostRuntimeClosures.node);assert.throws(()=>verifyBuildState(before,after),/host_runtime_changed/);
+ }
+ // Model a changed original alias resolution by selecting a different trusted file;
+ // no system path is replaced. The full rechecked identity must still refuse.
+ const retargeted=structuredClone(closure);retargeted[key].aliases[0].path='/usr/bin/git';
+ const after=structuredClone(before);after.hostRuntimeClosures.node=recheckPins(retargeted);assert.throws(()=>verifyBuildState(before,after),/host_runtime_changed/);
 });
 test('fixed read-only native scope and independent literal oracle',()=>{
  const s=read(FILES[0]),fixture=read(FILES[1]);

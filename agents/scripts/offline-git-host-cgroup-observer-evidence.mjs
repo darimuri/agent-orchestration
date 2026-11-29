@@ -174,9 +174,18 @@ export function verifyBuildState(before,after){
   check(Object.hasOwn(before,key)&&Object.hasOwn(after,key)&&JSON.stringify(before[key])===JSON.stringify(after[key]),reason);
 }
 function buildState(m){return {source:m.sourceBefore,tools:m.tools,pythonModules:m.pythonModules,hostRuntimeClosures:m.hostRuntimeClosures,runtime:m.runtime};}
+export function recheckPins(entries){
+ check(entries&&typeof entries==='object'&&(Object.getPrototypeOf(entries)===Object.prototype||Object.getPrototypeOf(entries)===null),'recheck_pin_map');
+ const absolute=p=>typeof p==='string'&&path.isAbsolute(p)&&!p.includes('\0');
+ return Object.fromEntries(Object.entries(entries).map(([key,pin])=>{
+  check(absolute(key)&&pin&&typeof pin==='object'&&!Array.isArray(pin)&&absolute(pin.path)&&Number.isSafeInteger(pin.size)&&pin.size>=0&&pin.size<=268435456&&typeof pin.sha256==='string'&&/^[a-f0-9]{64}$/.test(pin.sha256)&&Array.isArray(pin.aliases)&&pin.aliases.length>0,'recheck_pin_shape');
+  check(Array.from(pin.aliases).every(a=>a&&typeof a==='object'&&!Array.isArray(a)&&absolute(a.path)&&typeof a.dev==='string'&&/^[0-9]+$/.test(a.dev)&&typeof a.ino==='string'&&/^[0-9]+$/.test(a.ino)&&Number.isSafeInteger(a.mode)&&a.mode>=0&&(a.link===null||typeof a.link==='string')),'recheck_alias_shape');
+  // trusted() records the requested path first; canonical keys lose that ancestry.
+  return [key,trusted(pin.aliases[0].path)];
+ }));
+}
 function recheckBuildState(m){
- const pins=entries=>Object.fromEntries(Object.keys(entries).map(p=>[p,trusted(p)]));
- const tools=pins(m.tools),pythonModules=pins(m.pythonModules),hostRuntimeClosures=Object.fromEntries(Object.entries(m.hostRuntimeClosures).map(([name,closure])=>[name,pins(closure)])),runtime=runtimePins();
+ const tools=recheckPins(m.tools),pythonModules=recheckPins(m.pythonModules),hostRuntimeClosures=Object.fromEntries(Object.entries(m.hostRuntimeClosures).map(([name,closure])=>[name,recheckPins(closure)])),runtime=runtimePins();
  return {tools,pythonModules,hostRuntimeClosures,runtime,source:sourceIdentity()};
 }
 export function buildNative(out,sanitizer=false){
