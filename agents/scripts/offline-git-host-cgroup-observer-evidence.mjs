@@ -8,6 +8,12 @@ import { offlineGitFlags } from './build-offline-git-worker.mjs';
 export const BASE='1ad21c92ff5a181f2eede7e74ca03d8dd65291c7';
 export const BASE_TREE='bb32c3339a530d96910e3710129803c042a6b95f';
 export const FILES=Object.freeze(['agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.c','agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.test.c','agents/scripts/offline-git-host-cgroup-observer-evidence.mjs','agents/scripts/offline-git-host-cgroup-observer-evidence.test.mjs','agents/OFFLINE_GIT_HOST_ACCEPTANCE.md']);
+// Reviewed build inputs, independent of unrelated committed repository history.
+export const BUILD_INPUTS=Object.freeze({
+ 'agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.c':Object.freeze({size:14999,sha256:'544e9dad1887e350d8c67c686274790abe609e2293768d26421898765f75591e'}),
+ 'agents/tests/offline-git-worker/host-cgroup-observer-evidence-read.test.c':Object.freeze({size:18933,sha256:'d941817785724ade00860831025f6bb400145038237e5871b6ff21d756057dd1'}),
+ 'agents/scripts/build-offline-git-worker.mjs':Object.freeze({size:4444,sha256:'30f2e689e85b52c03bca8364d4c2efe0f18148138520af9e46f9e0e8902edefd'})
+});
 export const BOUND=524288;
 export const OBSERVER_PIN=Object.freeze({size:34528,sha256:'959e27df34cbe45068350c5d506cebc2cb33892333754dac09b9c52f24bf39bf'});
 export const OBJECTS=Object.freeze(['run.start','run.observations','run.result','observer','root.controllers','root.subtree_control','parent.type','parent.controllers','parent.subtree_control','parent.procs','parent.events','parent.entries','leaf.type','leaf.events','leaf.procs','leaf.cpu.max','leaf.cpu.max.burst','leaf.memory.max','leaf.memory.swap.max','leaf.memory.oom.group','leaf.pids.max','leaf.cpu.stat','leaf.memory.current','leaf.memory.events','leaf.pids.current','leaf.entries']);
@@ -141,24 +147,70 @@ export function collectBytes(raw,{overflow=false,inputError=false}={}){
  save(out,'collection.json',JSON.stringify(result,null,2)+'\n');return out;
 }
 export async function collectInput(input){ordinary();const chunks=[];let length=0,overflow=false,inputError=false;try{for await(const chunk of input){const b=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);const n=Math.min(b.length,BOUND+1-length);if(n>0){chunks.push(b.subarray(0,n));length+=n;}if(length>BOUND){overflow=true;input.destroy();break;}}}catch{inputError=true;}return collectBytes(Buffer.concat(chunks),{overflow,inputError});}
-function inventory(){const names=[...new Set([...run('/usr/bin/git',['ls-files']).trim().split('\n'),...FILES])];return Object.fromEntries(names.map(p=>[p,hash(fs.readFileSync(path.join(root,p)))]));}
+export function verifyBuildInputs(inventory){
+ for(const [name,pin] of Object.entries(BUILD_INPUTS)){
+  const input=inventory[name];check(input&&input.mode==='100644'&&input.size===pin.size&&input.sha256===pin.sha256,'build_input_identity '+name);
+ }
+}
+export function sourceIdentity(cwd=root){
+ const git=args=>run('/usr/bin/git',args,cwd).trim();
+ const clean=()=>check(git(['status','--porcelain=v1','--untracked-files=all','--ignore-submodules=none'])==='','clean_source_required');
+ clean();const head=git(['rev-parse','HEAD']),tree=git(['rev-parse','HEAD^{tree}']),format=git(['rev-parse','--show-object-format']);
+ check(['sha1','sha256'].includes(format),'source_object_format');
+ const inventory=Object.fromEntries(run('/usr/bin/git',['ls-tree','-rz','--full-tree','HEAD'],cwd).split('\0').filter(Boolean).map(entry=>{
+  const match=/^(100644|100755|120000) blob ([a-f0-9]+)\t([\s\S]+)$/.exec(entry);check(match,'source_entry');
+  const [,mode,oid,name]=match,file=path.join(cwd,name),st=fs.lstatSync(file);
+  check(mode==='120000'?st.isSymbolicLink():st.isFile()&&((st.mode&0o111)!==0)===(mode==='100755'),'source_type '+name);
+  const bytes=mode==='120000'?fs.readlinkSync(file,{encoding:'buffer'}):fs.readFileSync(file);
+  // Compare actual bytes to HEAD too: assume-unchanged/skip-worktree cannot hide dirt.
+  check(createHash(format).update('blob '+bytes.length+'\0').update(bytes).digest('hex')===oid,'source_bytes '+name);
+  return [name,{mode,size:bytes.length,sha256:hash(bytes)}];
+ }));
+ verifyBuildInputs(inventory);clean();check(git(['rev-parse','HEAD'])===head&&git(['rev-parse','HEAD^{tree}'])===tree,'source_changed');
+ return {head,tree,inventory};
+}
+export function verifyBuildState(before,after){
+ for(const [key,reason] of [['source','source_changed'],['tools','tool_changed'],['pythonModules','python_changed'],['hostRuntimeClosures','host_runtime_changed'],['runtime','runtime_changed']])
+  check(Object.hasOwn(before,key)&&Object.hasOwn(after,key)&&JSON.stringify(before[key])===JSON.stringify(after[key]),reason);
+}
+function buildState(m){return {source:m.sourceBefore,tools:m.tools,pythonModules:m.pythonModules,hostRuntimeClosures:m.hostRuntimeClosures,runtime:m.runtime};}
+function recheckBuildState(m){
+ const pins=entries=>Object.fromEntries(Object.keys(entries).map(p=>[p,trusted(p)]));
+ const tools=pins(m.tools),pythonModules=pins(m.pythonModules),hostRuntimeClosures=Object.fromEntries(Object.entries(m.hostRuntimeClosures).map(([name,closure])=>[name,pins(closure)])),runtime=runtimePins();
+ return {tools,pythonModules,hostRuntimeClosures,runtime,source:sourceIdentity()};
+}
 export function buildNative(out,sanitizer=false){
- ordinary();const initialStatus=run('/usr/bin/git',['status','--porcelain']);const st=fs.lstatSync(out);check(path.isAbsolute(out)&&fs.realpathSync(out)===out&&st.isDirectory()&&st.uid===process.getuid()&&(st.mode&0o7777)===0o700&&fs.readdirSync(out).length===0,'exclusive_build_directory');const commands=[];const execute=(file,args)=>{const n=commands.push({file,args});try{const stdout=run(file,args,out);save(out,'command-'+n+'.json',JSON.stringify({file,args,status:0,stdout})+'\n');return stdout;}catch(e){save(out,'command-'+n+'.json',JSON.stringify({file,args,error:e.message})+'\n');throw e;}};
+ ordinary();const st=fs.lstatSync(out);check(path.isAbsolute(out)&&fs.realpathSync(out)===out&&st.isDirectory()&&st.uid===process.getuid()&&(st.mode&0o7777)===0o700&&fs.readdirSync(out).length===0,'exclusive_build_directory');const commands=[];const execute=(file,args)=>{const n=commands.push({file,args});try{const stdout=run(file,args,out);save(out,'command-'+n+'.json',JSON.stringify({file,args,status:0,stdout})+'\n');return stdout;}catch(e){save(out,'command-'+n+'.json',JSON.stringify({file,args,error:e.message})+'\n');throw e;}};
  const m={version:1,status:'UNKNOWN',admission:false,qualified:false,assumptionsVerified:false,productionExecuted:false,observerInstallationRevision:'34b7768a70d64141be52b36d3fbe729b8a02c55c',setupEvidenceReaderRevision:BASE,observerPin:OBSERVER_PIN,exporterHead:run('/usr/bin/git',['rev-parse','HEAD']).trim(),exporterTree:run('/usr/bin/git',['rev-parse','HEAD^{tree}']).trim(),sanitizer,complete:false,commands};
  try{
-  m.sources=inventory();m.tools=Object.fromEntries(['/usr/bin/cc','/usr/bin/ld','/usr/bin/readelf','/usr/bin/git','/usr/bin/python3',process.execPath].map(p=>[p,trusted(p)]));m.runtime=runtimePins();m.hostRuntimeClosures={node:elfClosure(process.execPath,execute),python:elfClosure('/usr/bin/python3',execute)};m.host={platform:process.platform,arch:process.arch,node:process.version,uid:process.getuid(),gid:process.getgid()};
+  m.sourceBefore=sourceIdentity();m.exporterHead=m.sourceBefore.head;m.exporterTree=m.sourceBefore.tree;m.buildInputs=BUILD_INPUTS;m.sources=Object.fromEntries(Object.entries(m.sourceBefore.inventory).map(([p,id])=>[p,id.sha256]));m.tools=Object.fromEntries(['/usr/bin/cc','/usr/bin/ld','/usr/bin/readelf','/usr/bin/git','/usr/bin/python3',process.execPath].map(p=>[p,trusted(p)]));m.runtime=runtimePins();m.hostRuntimeClosures={node:elfClosure(process.execPath,execute),python:elfClosure('/usr/bin/python3',execute)};m.host={platform:process.platform,arch:process.arch,node:process.version,uid:process.getuid(),gid:process.getgid()};
   const imports=execute('/usr/bin/python3',['-I','-c',"import os,sys,stat,hashlib,fcntl,resource,json; print(json.dumps(sorted(set(getattr(m,'__file__','') for m in sys.modules.values() if getattr(m,'__file__',None)))))"]);m.pythonModules=Object.fromEntries(JSON.parse(imports).map(p=>[p,trusted(p)]));
   m.versions={cc:execute('/usr/bin/cc',['--version']),ld:execute('/usr/bin/ld',['--version']),readelf:execute('/usr/bin/readelf',['--version']),node:process.version};
   const flags=[...offlineGitFlags,...sanitizer?['-fsanitize=address,undefined','-fno-omit-frame-pointer']:[], '-ffile-prefix-map='+native+'=evidence'];m.artifacts={};
   for(const [name,source] of [['reader','host-cgroup-observer-evidence-read.c'],['fixture','host-cgroup-observer-evidence-read.test.c']]){const file=path.join(out,name);execute('/usr/bin/cc',[...flags,path.join(native,source),'-o',file]);const bytes=fs.readFileSync(file);check(bytes.length<=1048576,'binary_bound');m.artifacts[name]={size:bytes.length,sha256:hash(bytes),executed:name==='fixture',elf:execute('/usr/bin/readelf',['-h','-l','-d',file])};if(name==='reader'&&!sanitizer)inspectELF(file,execute);}
   check(/SIMULATED read-only evidence fixture/.test(execute(path.join(out,'fixture'),[])),'fixture');const sample=execute(path.join(out,'fixture'),['--export-simulated']);const parsed=decode(Buffer.from(sample));check(parsed.decoded.length===26&&parsed.manifest.collectionComplete,'fixture_schema');m.simulatedCapture={size:Buffer.byteLength(sample),sha256:hash(sample)};
   if(!sanitizer){const entry=renderOwnerEntry(m.artifacts.reader,m.runtime);save(out,'owner-entry.txt',entry);m.entry={size:Buffer.byteLength(entry),sha256:hash(entry)};}
-  for(const [p,id] of Object.entries(m.tools))check(JSON.stringify(trusted(p))===JSON.stringify(id),'tool_changed');for(const [p,id] of Object.entries(m.pythonModules))check(JSON.stringify(trusted(p))===JSON.stringify(id),'python_changed');for(const closure of Object.values(m.hostRuntimeClosures))for(const [p,id] of Object.entries(closure))check(trusted(p).sha256===id.sha256&&trusted(p).size===id.size,'host_runtime_changed');
-  check(JSON.stringify(runtimePins())===JSON.stringify(m.runtime),'runtime_changed');check(JSON.stringify(inventory())===JSON.stringify(m.sources)&&run('/usr/bin/git',['rev-parse','HEAD']).trim()===m.exporterHead&&run('/usr/bin/git',['status','--porcelain'])===initialStatus,'source_changed');m.complete=true;
- }catch(e){m.failure=e.message;throw e;}finally{save(out,'build.json',JSON.stringify(m,null,2)+'\n');console.log('Retained UNKNOWN reader build: '+out+'/build.json');}return m;
+  m.rechecked=recheckBuildState(m);m.sourceAfter=m.rechecked.source;verifyBuildState(buildState(m),m.rechecked);m.complete=true;
+ }catch(e){m.failure=e.message;throw e;}finally{
+  // Retain an after-inventory even when compilation or fixture execution fails.
+  if(m.sourceBefore&&!m.sourceAfter)try{m.sourceAfter=sourceIdentity();check(JSON.stringify(m.sourceBefore)===JSON.stringify(m.sourceAfter),'source_changed');}catch(e){m.sourceAfterFailure=e.message;}
+  save(out,'build.json',JSON.stringify(m,null,2)+'\n');console.log('Retained UNKNOWN reader build: '+out+'/build.json');
+ }return m;
 }
 export function prepare(){
- const out=fresh('age30-cgroup-observer-evidence-source-');let started=false;try{check(run('/usr/bin/git',['status','--porcelain']).trim()==='','clean_source_required');check(run('/usr/bin/git',['rev-parse',BASE+'^{tree}']).trim()===BASE_TREE&&run('/usr/bin/git',['merge-base','HEAD',BASE]).trim()===BASE,'base_identity');const changed=run('/usr/bin/git',['diff','--name-only',BASE,'HEAD']).trim().split('\n');check(changed.length===5&&FILES.every(p=>changed.includes(p)),'five_file_scope');started=true;const result=buildNative(out);const sanitizerOut=fresh('age30-cgroup-observer-evidence-sanitizer-');const sanitizer=buildNative(sanitizerOut,true);return {out,result,sanitizerOut,sanitizer};}catch(e){if(!started)save(out,'build.json',JSON.stringify({status:'UNKNOWN',admission:false,qualified:false,assumptionsVerified:false,productionExecuted:false,complete:false,failure:e.message})+'\n');console.error('Retained UNKNOWN prepare: '+out);throw e;}
+ const out=fresh('age30-cgroup-observer-evidence-source-');let started=false,result,sanitizerOut,sanitizer;
+ const m={version:1,status:'UNKNOWN',admission:false,qualified:false,assumptionsVerified:false,productionExecuted:false,complete:false};
+ try{
+  m.sourceBefore=sourceIdentity();started=true;result=buildNative(out);
+  check(JSON.stringify(m.sourceBefore)===JSON.stringify(result.sourceBefore),'source_changed');
+  sanitizerOut=fresh('age30-cgroup-observer-evidence-sanitizer-');m.sanitizerOut=sanitizerOut;sanitizer=buildNative(sanitizerOut,true);
+  verifyBuildState(buildState(result),buildState(sanitizer));m.sourceAfter=sourceIdentity();check(JSON.stringify(m.sourceBefore)===JSON.stringify(m.sourceAfter),'source_changed');m.complete=true;
+  return {out,result,sanitizerOut,sanitizer};
+ }catch(e){m.failure=e.message;if(!started)save(out,'build.json',JSON.stringify(m,null,2)+'\n');console.error('Retained UNKNOWN prepare: '+out);throw e;}
+ finally{
+  if(m.sourceBefore&&!m.sourceAfter)try{m.sourceAfter=sourceIdentity();check(JSON.stringify(m.sourceBefore)===JSON.stringify(m.sourceAfter),'source_changed');}catch(e){m.sourceAfterFailure=e.message;}
+  save(out,'prepare.json',JSON.stringify(m,null,2)+'\n');
+ }
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{check(process.argv.length===3&&['prepare','collect'].includes(process.argv[2]),'fixed_command_required');if(process.argv[2]==='prepare')prepare();else console.log('Retained UNKNOWN collection: '+await collectInput(process.stdin));process.exitCode=2;}catch(e){console.error('UNKNOWN: '+e.message);process.exitCode=2;}
