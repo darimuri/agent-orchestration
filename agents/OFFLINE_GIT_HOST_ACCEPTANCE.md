@@ -25,6 +25,7 @@ Run these as the ordinary build user from a reviewed source checkout:
 
 ```bash
 node agents/scripts/offline-git-host-acceptance.mjs inspect
+node agents/scripts/offline-git-host-acceptance.mjs inspect-host
 node agents/scripts/offline-git-host-acceptance.mjs probe
 node agents/scripts/offline-git-host-acceptance.mjs build-source
 node --test agents/scripts/offline-git-host-acceptance.test.mjs
@@ -52,6 +53,30 @@ unrelated mount inventory or other job's data is collected. Bounded regular-file
 reads reject symlinks/special files/oversize and metadata changes; they are not the
 production held-source custody primitive or a claim of mutation-proof observation.
 Review must independently pin exact clean HEAD/tree and all artifact identities.
+
+`inspect-host` is a separate current-process host inventory for use when the
+reviewed checkout is foreign-owned or read-only. It never discovers/reads `.git`,
+queries repository identity, changes Git configuration, or installs a
+`safe.directory` exception. Its only subprocesses are the four fixed absolute
+Git/Node/compiler/readelf paths with exactly `--version`, cwd `/`, a fixed
+sanitized environment, five-second timeout and 4096-byte output limit. Tool
+identity reads remain bounded32MiB; current UID/GID maps, controller listing and
+self cgroup are bounded4096B each; namespace links and kernel release are
+bounded256B. The entire JSON plus LF is bounded262144B. Missing/unreadable tools
+or observations stay explicitly unverified/UNKNOWN; overflow never produces an
+unbounded report. No source files or dossier context are inventoried.
+
+Source HEAD, tree and cleanliness are explicitly UNOBSERVED/null. Every result
+remains UNKNOWN, qualified:false, admission:false, assumptionsVerified:false,
+productionExecuted:false, with no merge binding or trusted-context claim.
+It does not replace the existing source-dependent `inspect`/`probe`, dossier
+assessment or source build; those interfaces retain their behavior. The fixed CLI
+accepts no extra argument or input path and still refuses root/non-Linux callers.
+Tests use ordinary-user injected foreign-owned/read-only subprocess/filesystem
+fixtures to prove cwd ownership independence and no repository discovery, `.git`
+read or write call. Actual owner validation against the UID10001 read-only
+checkout remains pending after independent review/merge; injected fixtures do
+not establish intended-host authority or qualification.
 
 `build-source` creates one private exclusive `/tmp/age30-source-*` directory,
 uses the unchanged production build function and fixed `/usr/bin/cc` flags, then

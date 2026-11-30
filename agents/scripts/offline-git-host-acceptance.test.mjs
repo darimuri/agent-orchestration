@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
+import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { BASE, GATES, refusal, inspect, assessDossier, readBounded, buildSource } from './offline-git-host-acceptance.mjs';
+import { BASE, GATES, refusal, inspect, inspectHost, HOST_INVENTORY_BOUND, assessDossier, readBounded, buildSource } from './offline-git-host-acceptance.mjs';
 import { fixtureObjects, parseFixtureBundle, checkBatch } from '../tests/offline-git-worker/host-validator.mjs';
 import { canonicalBytes, decodeQualificationDossier, assessQualificationDossier, dossierTemplate, contextDigest, PRODUCTION, PREPARATION_FILES, POLICY, PROBE, OBLIGATIONS } from '../offline-git-worker/qualification-dossier.mjs';
 const script = fileURLToPath(new URL('./offline-git-host-acceptance.mjs',import.meta.url));
@@ -24,6 +26,71 @@ function bundle() {
   const pack = Buffer.concat([header,packet(1,f.commit),packet(2,f.tree),packet(3,f.blob)]);
   return Buffer.concat([Buffer.from(`# v2 git bundle\n${f.commitOid} refs/heads/candidate\n\n`),pack,createHash('sha1').update(pack).digest()]);
 }
+const hostTools = ['/usr/bin/git','/usr/bin/node','/usr/bin/cc','/usr/bin/readelf'];
+const hostReads = ['/proc/self/uid_map','/proc/self/gid_map','/sys/fs/cgroup/cgroup.controllers','/proc/self/cgroup'];
+const hostLinks = ['mnt','net','pid','ipc','uts','user'].map(n=>'/proc/self/ns/'+n);
+function hostFixture() { return {
+  execute: ()=>'fixture-version', identify:file=>({path:file,bytes:4,sha256:'a'.repeat(64)}),
+  read:(file,bound)=>{assert(hostReads.includes(file));assert.equal(bound,4096);return Buffer.from('unqualified');},
+  link:file=>{assert(hostLinks.includes(file));return 'fixture:[1]';}, release:()=>'fixture-kernel'
+}; }
+function mockVersions(t, fn) {
+  const original=childProcess.spawnSync;childProcess.spawnSync=fn;syncBuiltinESMExports();
+  t.after(()=>{childProcess.spawnSync=original;syncBuiltinESMExports();});
+}
+test('inspect-host subprocess/filesystem oracle ignores injected foreign-owned read-only repository cwd',t=>{
+  const calls=[],accesses=[],writes=[],cwdCalls=[];
+  mockVersions(t,(file,args,options)=>{calls.push({file,args,options});return {status:0,signal:null,stdout:Buffer.from('fixture-version\n')};});
+  // Ordinary-user injected fixture; no chown, actual root operation or safe.directory exception.
+  let cwd='/foreign/reviewed-repository';const directories={
+    '/foreign/reviewed-repository':{uid:0,mode:0o40555},'/other/repository':{uid:10002,mode:0o40555}
+  };
+  t.mock.method(process,'cwd',()=>{cwdCalls.push(cwd);return cwd;});
+  for(const method of ['openSync','readFileSync','readlinkSync','readdirSync','realpathSync','statSync','lstatSync','accessSync','existsSync'])
+    t.mock.method(fs,method,(...args)=>{accesses.push({method,args});throw Error('fixture repository/filesystem access forbidden');});
+  for(const method of ['writeFileSync','appendFileSync','mkdirSync','chmodSync','chownSync','renameSync','unlinkSync'])
+    t.mock.method(fs,method,(...args)=>{writes.push({method,args});throw Error('fixture read-only filesystem');});
+  const io=hostFixture();delete io.execute;let previous;
+  for(const dir of Object.keys(directories)){
+    cwd=dir;assert.notEqual(directories[dir].uid,process.getuid());assert.equal(directories[dir].mode&0o222,0);
+    const result=inspectHost(io);if(previous)assert.deepEqual(result,previous);previous=result;
+    assert.equal(result.status,'UNKNOWN');assert.equal(result.admission,false);assert.equal(result.qualified,false);
+    assert.equal(result.assumptionsVerified,false);assert.equal(result.productionExecuted,false);
+    assert.deepEqual(result.source,{status:'UNOBSERVED',head:null,tree:null,clean:null});
+    for(const key of ['dossierContext','probeContract','sourceFiles','capsule'])assert(!Object.hasOwn(result,key));
+  }
+  assert.deepEqual(accesses,[]);assert.deepEqual(writes,[]);assert.deepEqual(cwdCalls,[]);
+  assert.deepEqual(calls.map(({file,args})=>({file,args})),[...hostTools,...hostTools].map(file=>({file,args:['--version']})));
+  for(const {options} of calls){assert.equal(options.cwd,'/');assert.equal(options.maxBuffer,4096);assert.equal(options.timeout,5000);assert.equal(options.env.GIT_CONFIG_GLOBAL,'/dev/null');assert(!Object.hasOwn(options.env,'HOME'));}
+});
+test('inspect-host missing tools, read failures and malformed observations stay bounded UNKNOWN',()=>{
+  const io=hostFixture();io.execute=()=>{throw Error('missing tool');};io.read=()=>{throw Error('read failure');};io.link=()=>{throw Error('readlink failure');};io.release=()=>{throw Error('uname failure');};
+  const result=inspectHost(io);assert(Object.values(result.tools).every(v=>v.status==='MISSING_OR_UNVERIFIED'));
+  for(const key of ['uidMap','gidMap','controllers','cgroup'])assert.deepEqual(result[key],{status:'UNKNOWN'});
+  assert(Object.values(result.namespaces).every(v=>v==='UNKNOWN'));assert.equal(result.kernel,'UNKNOWN');assert.equal(result.status,'UNKNOWN');assert.equal(result.admission,false);
+  const bad=hostFixture();bad.identify=()=>{throw Error('tool identity read failure');};assert(Object.values(inspectHost(bad).tools).every(v=>v.status==='MISSING_OR_UNVERIFIED'));
+  bad.read=()=>Buffer.from([255]);assert.equal(inspectHost(bad).uidMap.status,'UNKNOWN');
+});
+test('inspect-host enforces per-value and total encoded byte bounds',()=>{
+  const io=hostFixture();io.execute=()=>'v'.repeat(4096);io.read=()=>Buffer.alloc(4096);io.link=()=>'n'.repeat(256);io.release=()=>'k'.repeat(256);
+  const result=inspectHost(io);assert.equal(result.tools.git.version.length,4096);assert.equal(result.uidMap.observed.length,4096);assert(Buffer.byteLength(JSON.stringify(result)+'\n')<=HOST_INVENTORY_BOUND);
+  io.execute=()=>'v'.repeat(4097);io.read=()=>Buffer.alloc(4097);io.link=()=>'n'.repeat(257);io.release=()=>'k'.repeat(257);
+  const oversized=inspectHost(io);assert.equal(oversized.tools.git.status,'MISSING_OR_UNVERIFIED');assert.equal(oversized.uidMap.status,'UNKNOWN');assert.equal(oversized.namespaces.mnt,'UNKNOWN');assert.equal(oversized.kernel,'UNKNOWN');
+  const excessive=hostFixture();excessive.identify=()=>({path:'x'.repeat(HOST_INVENTORY_BOUND)});assert.throws(()=>inspectHost(excessive),/age30_unknown/);
+});
+test('inspect-host actual version runner refuses error/signal/status/oversized/invalid UTF8 output',t=>{
+  let output;mockVersions(t,()=>output);const io=hostFixture();delete io.execute;
+  for(const bad of [{error:Error('ENOENT')},{signal:'SIGTERM'},{status:1},{status:0,stdout:Buffer.alloc(4097)},{status:0,stdout:Buffer.from([255])}]){
+    output=bad;assert(Object.values(inspectHost(io).tools).every(v=>v.status==='MISSING_OR_UNVERIFIED'));
+  }
+  output={status:0,stdout:Buffer.alloc(4096,118)};assert.equal(inspectHost(io).tools.git.version.length,4096);
+});
+test('inspect-host fixed CLI emits only nonadmitting inventory and rejects extra arguments',()=>{
+  const invoke=args=>spawnSync(process.execPath,[script,...args],{env:{},encoding:'utf8',timeout:10000,maxBuffer:HOST_INVENTORY_BOUND});
+  const observed=invoke(['inspect-host']);assert.equal(observed.error,undefined);assert.equal(observed.status,2);assert.equal(observed.stderr,'');
+  const result=JSON.parse(observed.stdout);assert.equal(result.type,'age30.nonadmitting-host-inspection');assert.deepEqual(result.source,{status:'UNOBSERVED',head:null,tree:null,clean:null});assert.equal(result.status,'UNKNOWN');assert.equal(result.admission,false);assert.equal(result.qualified,false);assert.equal(result.assumptionsVerified,false);assert(Buffer.byteLength(observed.stdout)<=HOST_INVENTORY_BOUND);
+  for(const args of [['inspect-host','--path','/etc'],['inspect-host','inspect'],['inspect-host','--version']]){const denied=invoke(args);assert.equal(denied.status,2);assert.equal(denied.stdout,'');assert.equal(JSON.parse(denied.stderr).status,'UNKNOWN');}
+});
 test('all preparation results refuse admission; caller numbers never prove authority', () => {
   assert.equal(refusal().qualified,false); assert.equal(refusal().status,'UNKNOWN'); assert.equal(GATES.length,6);
   const r = assess(dossier()); assert.equal(r.arithmeticWithinCeiling,true); assert.equal(r.aggregateUpperUs,'9030000');
@@ -231,7 +298,7 @@ test('actual v2 CLI refuses complete self-claims, 16KiB overflow, and endless st
 });
 test('synthetic root and non-Linux caller shapes refuse inspection without privileged execution', () => {
   for (const change of ["process.getuid=()=>0;process.geteuid=()=>0;", "Object.defineProperty(process,'platform',{value:'darwin'});"]) {
-    const source=change+`const m=await import(${JSON.stringify(new URL('./offline-git-host-acceptance.mjs',import.meta.url).href)});try{m.inspect();process.exitCode=1}catch{process.exitCode=0}`;
+    const source=change+`const m=await import(${JSON.stringify(new URL('./offline-git-host-acceptance.mjs',import.meta.url).href)});try{m.inspect();process.exitCode=1}catch{try{m.inspectHost();process.exitCode=1}catch{process.exitCode=0}}`;
     const r=spawnSync(process.execPath,['--input-type=module','-e',source],{env:{},encoding:'utf8',timeout:5000}); assert.equal(r.status,0,r.stderr);
   }
 });

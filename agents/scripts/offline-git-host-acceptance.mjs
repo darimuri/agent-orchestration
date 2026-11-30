@@ -93,6 +93,47 @@ export function inspect() {
     missingProofInputs:[...GATES], template:dossierTemplate()};
   return result;
 }
+// Host inventory is deliberately separate from source inspection and dossier context.
+export const HOST_INVENTORY_BOUND = 262144;
+const HOST_VALUE_BOUND = 4096;
+function hostText(value, maximum) {
+  if (typeof value !== 'string' || Buffer.byteLength(value) > maximum) fail(); return value;
+}
+function hostVersion(file, args) {
+  // No repository discovery, fsmonitor option, inherited config, or checkout cwd.
+  const r = spawnSync(file, args, { cwd: '/', env, timeout: 5000, maxBuffer: HOST_VALUE_BOUND });
+  if (r.error || r.signal || r.status !== 0 || !Buffer.isBuffer(r.stdout) || r.stdout.length > HOST_VALUE_BOUND) fail();
+  return hostText(new TextDecoder('utf-8', { fatal: true }).decode(r.stdout).trim(), HOST_VALUE_BOUND);
+}
+export function inspectHost({ execute = hostVersion, identify = artifact, read = readBounded,
+  link = fs.readlinkSync, release = os.release } = {}) {
+  nonroot();
+  const tools = {};
+  for (const [name, file] of [['git','/usr/bin/git'], ['node','/usr/bin/node'], ['cc','/usr/bin/cc'], ['readelf','/usr/bin/readelf']]) {
+    try { const version = hostText(execute(file, ['--version']), HOST_VALUE_BOUND); tools[name] = { ...identify(file), version }; }
+    catch { tools[name] = { status: 'MISSING_OR_UNVERIFIED' }; }
+  }
+  const observe = file => {
+    try {
+      const bytes = read(file, HOST_VALUE_BOUND);
+      if (!Buffer.isBuffer(bytes) || bytes.length > HOST_VALUE_BOUND) fail();
+      return { observed: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+    } catch { return { status: 'UNKNOWN' }; }
+  };
+  let kernel; try { kernel = hostText(release(), 256); } catch { kernel = 'UNKNOWN'; }
+  const result = { ...refusal(), type: 'age30.nonadmitting-host-inspection',
+    observationScope: 'current-process-container-or-host-unqualified', assumptionsVerified: false, productionExecuted: false,
+    source: { status: 'UNOBSERVED', head: null, tree: null, clean: null },
+    kernel, arch: hostText(process.arch, 64), uid: process.getuid(), gid: process.getgid(), tools,
+    uidMap: observe('/proc/self/uid_map'), gidMap: observe('/proc/self/gid_map'),
+    controllers: observe('/sys/fs/cgroup/cgroup.controllers'), cgroup: observe('/proc/self/cgroup'),
+    namespaces: Object.fromEntries(['mnt','net','pid','ipc','uts','user'].map(n => {
+      try { return [n, hostText(link('/proc/self/ns/' + n), 256)]; } catch { return [n, 'UNKNOWN']; }
+    })),
+    support: { delegation: 'UNKNOWN', seccompEnforcement: 'UNKNOWN', ext4Durability: 'UNKNOWN', uidAuthority: 'UNKNOWN' } };
+  if (Buffer.byteLength(JSON.stringify(result) + '\n') > HOST_INVENTORY_BOUND) fail();
+  return result;
+}
 export function assessDossier(bytes, observation = null) {
   if (!Buffer.isBuffer(bytes) || bytes.length > 16384) fail();
   const d = JSON.parse(bytes.toString('utf8'));
@@ -147,6 +188,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     let result;
     switch (process.argv[2]) {
       case 'inspect': case 'probe': result = inspect(); break;
+      case 'inspect-host': result = inspectHost(); break;
       case 'build-source': result = buildSource(); break;
       case 'dossier': {
         nonroot(); const chunks = []; let size = 0;
