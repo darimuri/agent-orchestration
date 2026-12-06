@@ -273,3 +273,111 @@ pre-Node ordering, actual candidate subject binding, continuous writer/remount
 exclusion, namespace lifetime, outside supervision/deadline/resources, terminal
 handoff and secure custody remain MISSING/UNESTABLISHED. No deployment,
 activation or qualification follows from this source milestone.
+
+## Inert collector integration comparisons (Kaneo #44)
+
+The disconnected `collector-integration-contract.mjs` and `collector-result.mjs`
+implement the accepted #43 design's smallest source slice. Operation
+`collect.existing-evidence` remains **unregistered**. There is no entrypoint or
+existing issuer/launcher/journal import of these modules. No existing parser,
+registry, revision receipt/completion or collector behavior is changed.
+
+All five APIs take caller-supplied synthetic data only. They detach plain data,
+reject proxies/accessors/custom prototypes and return frozen values. They never
+verify a signature or current assignment, reserve an attempt, enforce a bound,
+read the host, run a collector, create a store or issue authority. Matching
+records establish comparison consistency only; `authority=NOT_ESTABLISHED` and
+`grant=null` remain explicit. Metadata is limited to 512 nodes, depth10, 32 keys
+per object and 1,100,000 total string bytes per input. No callbacks, arbitrary
+executable paths, argv, environment values or free-form error payloads are read.
+
+API signatures (all paths relative to `agents/host-operator-auth/`):
+
+- `validateCollectorDescriptor(descriptor)` returns a detached frozen descriptor.
+- `validateCollectorGrantBinding(descriptor, grant, context)` returns binding
+  comparison identifiers with no authority.
+- `deriveCollectorRequest(descriptor, grant, context)` returns `request`, `text`,
+  `byteCount`, `sha256`. Its six fields use the unchanged `parseRequest`; exactly
+  one LF is included in the <=4096-byte count. EOF is an external envelope fact,
+  never manufactured by derivation.
+- `validateCollectorAttemptEnvelope(descriptor, grant, context, envelope)` returns
+  detached request/envelope/collector identity and separate transport/settlement
+  comparisons. Malformed or mismatched contracts throw a fixed error.
+- `validateCollectorResult(descriptor, grant, context, envelope)` reuses unchanged
+  `parseReport`/`validateReport`. It returns separate `reportSyntax`,
+  `reportBinding`, `transport`, `settlement`, and `evidence` comparisons. Complete
+  matching INCOMPLETE/exit1 bytes can only yield `evidence=INCOMPLETE`; ambiguous
+  exit1, exit0, null request-event refusals, mismatched references/UID/GID, missing
+  custody receipt, malformed reports and unsettled transport stay
+  `UNKNOWN_BLOCKED`. Syntax validity alone cannot establish evidence completeness.
+  No result is a revision receipt, PASS/READY, qualification or authorization.
+
+Closed v1 schemas are frozen in the reviewed source, without numeric operational
+defaults. Descriptor/grant/attempt domains each require their distinct
+`age30-collector-*-v1` schema plus `version=1` and the exact operation. Descriptor
+binds task/job/repository/base/source, the five references, nonroot UID/GID,
+collector/runtime/dependencies/loader/configuration/environment/cwd/supervisor/
+receiver/transport/enforcer/custody digests, collector-only one-attempt scope and
+all bounds. SHA256 over recursively key-sorted compact JSON binds descriptor,
+grant content and closure; their schema fields provide domain separation.
+These are content identities, never authentication of their provenance.
+
+Grant content binds descriptor/scope/references/expiry/one attempt; it cannot
+contain its own event ID or request hash. A separate comparison context supplies
+the externally resolved grant ID/digest, current time, revocation, assignment and
+reserved attempt with zero prior attempts. Request-event derives from that ID
+only after the comparisons. The context is a DTO, not an authenticated provider;
+a future trusted adapter must independently authenticate all these facts. The
+pure APIs cannot distinguish coordinated lies or prevent replay across calls.
+Consumed/unknown/retry reservation records refuse; no reservation is persisted,
+consumed, released or repaired. Restart uncertainty remains blocked externally.
+
+The policy vector requires finite positive whole-attempt/CPU milliseconds,
+memory/process/FD, stdin/stdout/stderr/buffer/control-frame/control-byte and
+receiver/enforcer overhead caps plus a mechanism reference. Positive phase
+allocations for authorization/startup/stdin/observation/serialization/drain/
+receiver/settlement must sum within one NONRESETTING WHOLE_CHAIN envelope.
+Missing/unknown/nonfinite/reset/cooperative-only fields refuse. Stdin <=4096 and
+stdout <=262144 remain inherited ceilings; synthetic numbers are not defaults.
+Policy consistency proves neither enforcement capability nor installed facts.
+N4 real blocked-I/O enforcement stays UNKNOWN/BLOCKED.
+
+Envelope binds operation/version/descriptor/grant/attempt/closure and exact
+request text/count/hash/EOF, distinct stdout/stderr channel labels with immutable
+hex byte strings, exact counts/full digests/EOF/truncation, external exit/signal/
+timeout/control-loss, collector-only settlement, monotonic timing labels and a
+public custody receipt reference or null. No merged channel or prefix digest is
+accepted as a complete stream. Missing/late EOF, clock reversal, control loss,
+timeout or unproven settlement yields TRANSPORT_INCOMPLETE_UNKNOWN_BLOCKED (N5).
+Started/finished/status/channel labels are supplied external facts, not measured
+clocks or observed settlement. A receipt reference remains a label: custody and
+qualification always remain NOT_ESTABLISHED, even for matching fixture data.
+
+Verification inventory at base `9918688fe47d3d483f82d63ca85e4ec26ea0303c`:
+`host-operator-auth/package.json` has no scripts; tracked files contain no
+`.github` CI configuration. The complete applicable pure collector tests are:
+
+```sh
+node --test agents/tests/host-operator/collector-integration-contract.test.mjs
+node --test agents/tests/host-operator/collector-integration-contract.test.mjs agents/tests/host-operator/custodian-existing-evidence.test.mjs
+```
+
+The new inline synthetic suite covers N1–N12 comparison/refusal dispositions,
+canonical request/whole report bytes, domains both directions against pure
+revision protocol functions, immutable data and cold import. Cold-import source
+bytes for exactly the three modules are preloaded solely for Node's ESM loader;
+filesystem/identity/output operations are then blocked during evaluation. These
+fixtures do not prove actual network isolation, EOF delivery, blocked-I/O
+interruption, durable replay prevention, containment, human/session provenance,
+installed closure, receipt availability or custody. Existing collector fixtures
+use fake fs/memory only; their passing does not supply those facts either.
+
+README host build/smoke, broad Docker/scripts suites, GitHub App/runtime
+provisioning and separately authorized native/service/ownership fixtures remain
+**BLOCKED under this job's validation scope**, not passing skips. No full-host,
+CI, publication or integration-ready claim follows from pure test results.
+Before publication, independently check the actual forge target/dependency and
+arrange exact-head independent review plus separately authorized missing gates.
+No push/PR is authorized by this source milestone. #38 remains deferred, grant
+null, and all previously recorded AGE #30 states and unresolved premises above
+remain unchanged; this source upgrades none of them.
