@@ -381,3 +381,115 @@ arrange exact-head independent review plus separately authorized missing gates.
 No push/PR is authorized by this source milestone. #38 remains deferred, grant
 null, and all previously recorded AGE #30 states and unresolved premises above
 remain unchanged; this source upgrades none of them.
+
+## Disconnected public signed-grant verifier (Kaneo #46)
+
+`host-operator-auth/collector-owner-grant.mjs` adds only public signature
+attribution. It is unregistered and has no consumer/issuer/launcher/journal
+wiring. The existing revision verifier, registry, collector comparison modules,
+package/lockfile, runtime and CI remain unchanged. A signature match is not
+current assignment, revocation clearance, a reserved attempt or admission.
+
+The sole API is:
+
+```js
+verifyCollectorOwnerGrant(rawEvent, {
+  ownerPubkey, targetPubkey, channelId, threadId, descriptor,
+  nowMs, maxEventAgeMs, maxGrantTtlMs
+})
+```
+
+All eight policy fields are mandatory ordinary own data, detached before use.
+No key lookup, provider callback, clock default, event fetcher or store exists.
+The descriptor is checked by unchanged `validateCollectorDescriptor`; no private
+collector binding is called with fabricated assignment/reservation facts. Raw
+input is a UTF-8 string or copied ordinary Buffer. Proxies, accessors, custom
+prototypes, shared buffers and caller methods refuse without invocation. This
+is not a boundary against malicious code already controlling the process.
+
+The event has exactly `id,pubkey,created_at,kind,tags,content,sig`. ID/pubkey are
+lowercase64hex, signature lowercase128hex, kind9. Exactly three ordered tags are
+accepted: `["h",channelId]`, `["p",targetPubkey]`,
+`["e",threadId,"","root"]`. Extra auth/mention/routing tags refuse. This
+narrow offline envelope is not acceptance of arbitrary Buzz chat messages.
+Content is exactly `{type:"age30.collector-owner-grant",version:1,grant:g}`;
+`g` has the unchanged closed collector-grant-v1 schema and binds exact
+operation/version/descriptorDigest/task/job/repository/base/five references and
+attempts1. It cannot contain eventId/requestEvent/requestHash/grantId. No signing
+key, real owner grant or issuer is provided by this source.
+
+The standard Nostr ID preimage uses the original decoded content string, not a
+normalized replacement. Recomputed ID and Schnorr signature must match the
+explicit owner key. Returned `grantDigest` hashes recursively key-sorted compact
+JSON of the verified grant, exactly matching the existing collector comparison
+normalization; it is distinct from eventId and raw-content hash. Valid signed
+content may use different whitespace/key order; decoded duplicate keys,
+including escaped spellings at any object depth, refuse before normalization.
+
+Fixed parser ceilings per decoded document: raw event16384 UTF-8 bytes;
+content8192 bytes; nesting10 (root depth0); total512 value nodes (containers and
+scalars, excluding object key names);32 keys/object. Tags are exactly3 arrays,
+at most4 strings/tag and256 UTF-8 bytes/string. Byte checks precede decoding or
+whole-document parsing, and bounded recursive scanning precedes JSON.parse and
+signature verification. BOM, malformed UTF-8/JSON, unpaired surrogates, trailing
+nonwhitespace, nonfinite numbers, unknown schemas/fields, overflow and wrong
+routing refuse. These are parser policies, not installed resource enforcement.
+Policy detachment also caps depth10/nodes512/keys32 and total string bytes1100000;
+the reused descriptor validator retains all its existing finite bounds.
+
+`created_at` is nonnegative safe-integer seconds with a safe millisecond
+conversion. Grant issuedAtMs must equal that conversion. All supplied/current/
+issued/expiry times and age/TTL arithmetic must be safe-integer milliseconds.
+No future issuance or skew allowance: `issuedAtMs <= nowMs < expiresAtMs`.
+Both explicit age/TTL policy maxima are integers1..600000. Age may equal its
+maximum; TTL is positive and may equal its maximum; exact expiry refuses.
+There is no trusted-clock, actual grant-lifetime or restart-continuity claim.
+
+Output is deeply frozen: `eventId`, `signerPubkey`, `descriptorDigest`,
+`grantDigest`, normalized `verifiedGrant`, `signatureAttribution=VERIFIED`,
+`binding=MATCH`, and an attribution schema label. The signed content is carried
+as `verifiedGrant`; effective `grant` is always null. `currentAssignment`,
+`revocation`, `reservation` and `admission` are always NOT_ESTABLISHED;
+`execution=DISABLED`. Repeated valid input returns attribution only and prevents
+no durable replay. No revision receipt, PASS/READY or dispatch intent is emitted.
+Invalid input throws only fixed code/message/stack `collector_owner_grant_denied`.
+
+Verification scope (source task; no publication authority):
+
+```sh
+node --test agents/tests/host-operator/collector-owner-grant.test.mjs
+node --test agents/tests/host-operator/collector-owner-grant.test.mjs agents/tests/host-operator/collector-integration-contract.test.mjs agents/tests/host-operator/custodian-existing-evidence.test.mjs
+```
+
+Inline synthetic events use the public BIP-340 vector-0 test scalar and fixed
+auxiliary signing bytes only. Coverage includes correct/incorrect signatures,
+original-vs-normalized hashing, exact routing/domain confusion both ways,
+mandatory policy and safe time boundaries, byte ceilings, duplicate/deep/node/
+key/tag overflows, hostile caller data, deep immutability and attribution-only
+replay. Closed schemas cannot express otherwise valid depth10/node512/key32
+messages: those scanner boundary fixtures also fail event/content schema checks;
+positive byte/time boundaries are independently exercised. Cold import permits
+only Node loader reads of the three collector source files and the two pinned
+signature-package source trees while blocking identity/writes/output. A separate
+valid verification fixture blocks filesystem/identity/clock/output operations.
+These checks establish neither sandbox isolation nor installed enforcement.
+
+Read-only inventory at base b0d323d0890d82e30ce4e029e34afebd45f3a678 found only
+host-operator-auth/package.json, with no test scripts, and no tracked `.github`
+CI configuration. Existing collector fixtures are memory/fake-fs only. The
+additional complete `agents/scripts/host-operator-auth.test.mjs` regression suite
+was inspected: it uses disposable unprivileged temporary journal fixtures and
+synthetic signatures, without child commands, network or host/native/service
+operations. Its scratch writes test existing revision behavior; this new module
+has no storage path. It is separate from the memory-only collector suite and
+must not be described as a full repository/host test pass. Broader README
+Docker/build/smoke/App/runtime provisioning and ownership/native/service gates
+remain outside this job's scope and BLOCKED, not passing skips. No dependencies
+were installed or updated by the implementation; trusted provisioning supplied
+the existing lock-pinned curves/hashes2.4.0 tree, which is excluded and untracked.
+
+Authentication of policy inputs, current authoritative assignment/revocation,
+atomic durable grant-scoped attempt reservation, write-policy compatibility,
+human/host/session provenance, custody and execution mechanisms all remain
+separate prerequisites. #38 remains deferred/not waived; effective grant=null,
+execution disabled and all AGE #30 unknown/deferred states remain unchanged.
