@@ -1,0 +1,975 @@
+{
+  "schema": "communication-corpus-v1",
+  "sourceBase": "f9f225e6721311fc8e04693c27e04911f2fba009",
+  "policySourceEvent": "9f673163aac582d6d0a3af07201231bf7e2cad2a7c9e3963a2827641776200a6",
+  "measurementUnit": "JS UTF-16 code units (characters) and UTF-8 bytes; not tokens",
+  "promptBaseline": {
+    "dispatcher-planner": {
+      "characters": 6792,
+      "bytes": 6792,
+      "sha256": "6ecd0a608cdff41a4f592d51e0e32fe8eb78ea2eee6888b913cb5c0b034e8652"
+    },
+    "developer": {
+      "characters": 5833,
+      "bytes": 5833,
+      "sha256": "c61dc5a926fa78bee42e8a7e7950c65783ca717015d29d0c9df06b4aeacf8791"
+    },
+    "reviewer": {
+      "characters": 5614,
+      "bytes": 5614,
+      "sha256": "fa394935e3144430035cd80e04ebe9ce8154dc647605c663d3f421d7cf8a0814"
+    },
+    "host-operator": {
+      "characters": 5200,
+      "bytes": 5206,
+      "sha256": "766519aed8ecd2534cb78b0e8d7e86467dcb1f19a35c93fc60704695c1fea96a"
+    }
+  },
+  "cases": [
+    {
+      "id": "dispatcher-planner/completion",
+      "kind": "synthetic-hand-authored",
+      "role": "dispatcher-planner",
+      "scenario": "completion",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/dispatcher-planner/completion",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "dispatcher-planner",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/dispatcher-planner/completion",
+        "verified synthetic result; next: independent review"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/completion\nverified synthetic result; next: independent review",
+        "comment": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/completion\nverified synthetic result; next: independent review",
+        "buzz": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/completion\nverified synthetic result; next: independent review"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/completion\nverified synthetic result; next: independent review",
+        "comment": "Delta completion: verified synthetic result; next: independent review; evidence https://example.test/artifacts/dispatcher-planner/completion",
+        "buzz": "@Fixture Owner dispatcher-planner: verified synthetic result; next: independent review.\ndispatcher-planner fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/dispatcher-planner/completion"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1116
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 372
+        }
+      }
+    },
+    {
+      "id": "dispatcher-planner/blocked",
+      "kind": "synthetic-hand-authored",
+      "role": "dispatcher-planner",
+      "scenario": "blocked",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/dispatcher-planner/blocked",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "dispatcher-planner",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/dispatcher-planner/blocked",
+        "BLOCKED: missing disposable-host smoke; next: owner provides fixture"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "comment": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "buzz": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "comment": "Delta blocked: BLOCKED: missing disposable-host smoke; next: owner provides fixture; evidence https://example.test/artifacts/dispatcher-planner/blocked",
+        "buzz": "@Fixture Owner dispatcher-planner: BLOCKED: missing disposable-host smoke; next: owner provides fixture.\ndispatcher-planner fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/dispatcher-planner/blocked"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1158
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 386
+        }
+      }
+    },
+    {
+      "id": "dispatcher-planner/correction",
+      "kind": "synthetic-hand-authored",
+      "role": "dispatcher-planner",
+      "scenario": "correction",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/dispatcher-planner/correction",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "dispatcher-planner",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/dispatcher-planner/correction",
+        "previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "comment": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "buzz": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "comment": "Delta correction: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head; evidence https://example.test/artifacts/dispatcher-planner/correction",
+        "buzz": "@Fixture Owner dispatcher-planner: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head.\ndispatcher-planner fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/dispatcher-planner/correction"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1281
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 427
+        }
+      }
+    },
+    {
+      "id": "dispatcher-planner/restart",
+      "kind": "synthetic-hand-authored",
+      "role": "dispatcher-planner",
+      "scenario": "restart",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/dispatcher-planner/restart",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "dispatcher-planner",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/dispatcher-planner/restart",
+        "outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "comment": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "buzz": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role dispatcher-planner. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndispatcher-planner\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/dispatcher-planner/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "comment": "Delta restart: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend; evidence https://example.test/artifacts/dispatcher-planner/restart",
+        "buzz": "@Fixture Owner dispatcher-planner: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend.\ndispatcher-planner fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/dispatcher-planner/restart"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1302
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 434
+        }
+      }
+    },
+    {
+      "id": "developer/completion",
+      "kind": "synthetic-hand-authored",
+      "role": "developer",
+      "scenario": "completion",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/developer/completion",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "developer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/developer/completion",
+        "verified synthetic result; next: independent review"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/completion\nverified synthetic result; next: independent review",
+        "comment": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/completion\nverified synthetic result; next: independent review",
+        "buzz": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/completion\nverified synthetic result; next: independent review"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/completion\nverified synthetic result; next: independent review",
+        "comment": "Delta completion: verified synthetic result; next: independent review; evidence https://example.test/artifacts/developer/completion",
+        "buzz": "@Fixture Owner developer: verified synthetic result; next: independent review.\ndeveloper fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/developer/completion"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1035
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 345
+        }
+      }
+    },
+    {
+      "id": "developer/blocked",
+      "kind": "synthetic-hand-authored",
+      "role": "developer",
+      "scenario": "blocked",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/developer/blocked",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "developer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/developer/blocked",
+        "BLOCKED: missing disposable-host smoke; next: owner provides fixture"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "comment": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "buzz": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "comment": "Delta blocked: BLOCKED: missing disposable-host smoke; next: owner provides fixture; evidence https://example.test/artifacts/developer/blocked",
+        "buzz": "@Fixture Owner developer: BLOCKED: missing disposable-host smoke; next: owner provides fixture.\ndeveloper fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/developer/blocked"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1077
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 359
+        }
+      }
+    },
+    {
+      "id": "developer/correction",
+      "kind": "synthetic-hand-authored",
+      "role": "developer",
+      "scenario": "correction",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/developer/correction",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "developer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/developer/correction",
+        "previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "comment": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "buzz": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "comment": "Delta correction: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head; evidence https://example.test/artifacts/developer/correction",
+        "buzz": "@Fixture Owner developer: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head.\ndeveloper fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/developer/correction"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1200
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 400
+        }
+      }
+    },
+    {
+      "id": "developer/restart",
+      "kind": "synthetic-hand-authored",
+      "role": "developer",
+      "scenario": "restart",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/developer/restart",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "developer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/developer/restart",
+        "outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "comment": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "buzz": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role developer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\ndeveloper\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/developer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "comment": "Delta restart: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend; evidence https://example.test/artifacts/developer/restart",
+        "buzz": "@Fixture Owner developer: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend.\ndeveloper fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nhttps://example.test/artifacts/developer/restart"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1221
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 407
+        }
+      }
+    },
+    {
+      "id": "reviewer/completion",
+      "kind": "synthetic-hand-authored",
+      "role": "reviewer",
+      "scenario": "completion",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/reviewer/completion",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "reviewer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/reviewer/completion",
+        "verified synthetic result; next: independent review",
+        "independent Reviewer verification; not Developer evidence"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/completion\nverified synthetic result; next: independent review\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/completion\nverified synthetic result; next: independent review\nindependent Reviewer verification; not Developer evidence",
+        "buzz": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/completion\nverified synthetic result; next: independent review\nindependent Reviewer verification; not Developer evidence"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/completion\nverified synthetic result; next: independent review\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Delta completion: verified synthetic result; next: independent review; evidence https://example.test/artifacts/reviewer/completion",
+        "buzz": "@Fixture Owner reviewer: verified synthetic result; next: independent review.\nreviewer fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; independent Reviewer verification; not Developer evidence\nhttps://example.test/artifacts/reviewer/completion"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1200
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 400
+        }
+      }
+    },
+    {
+      "id": "reviewer/blocked",
+      "kind": "synthetic-hand-authored",
+      "role": "reviewer",
+      "scenario": "blocked",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/reviewer/blocked",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "reviewer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/reviewer/blocked",
+        "BLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "independent Reviewer verification; not Developer evidence"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nindependent Reviewer verification; not Developer evidence",
+        "buzz": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nindependent Reviewer verification; not Developer evidence"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Delta blocked: BLOCKED: missing disposable-host smoke; next: owner provides fixture; evidence https://example.test/artifacts/reviewer/blocked",
+        "buzz": "@Fixture Owner reviewer: BLOCKED: missing disposable-host smoke; next: owner provides fixture.\nreviewer fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; independent Reviewer verification; not Developer evidence\nhttps://example.test/artifacts/reviewer/blocked"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1242
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 414
+        }
+      }
+    },
+    {
+      "id": "reviewer/correction",
+      "kind": "synthetic-hand-authored",
+      "role": "reviewer",
+      "scenario": "correction",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/reviewer/correction",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "reviewer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/reviewer/correction",
+        "previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "independent Reviewer verification; not Developer evidence"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nindependent Reviewer verification; not Developer evidence",
+        "buzz": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nindependent Reviewer verification; not Developer evidence"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Delta correction: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head; evidence https://example.test/artifacts/reviewer/correction",
+        "buzz": "@Fixture Owner reviewer: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head.\nreviewer fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; independent Reviewer verification; not Developer evidence\nhttps://example.test/artifacts/reviewer/correction"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1365
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 455
+        }
+      }
+    },
+    {
+      "id": "reviewer/restart",
+      "kind": "synthetic-hand-authored",
+      "role": "reviewer",
+      "scenario": "restart",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/reviewer/restart",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "reviewer",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/reviewer/restart",
+        "outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "independent Reviewer verification; not Developer evidence"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nindependent Reviewer verification; not Developer evidence",
+        "buzz": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nindependent Reviewer verification; not Developer evidence"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role reviewer. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nreviewer\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/reviewer/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nindependent Reviewer verification; not Developer evidence",
+        "comment": "Delta restart: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend; evidence https://example.test/artifacts/reviewer/restart",
+        "buzz": "@Fixture Owner reviewer: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend.\nreviewer fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; independent Reviewer verification; not Developer evidence\nhttps://example.test/artifacts/reviewer/restart"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1386
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 462
+        }
+      }
+    },
+    {
+      "id": "host-operator/completion",
+      "kind": "synthetic-hand-authored",
+      "role": "host-operator",
+      "scenario": "completion",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/host-operator/completion",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "host-operator",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/host-operator/completion",
+        "verified synthetic result; next: independent review",
+        "Executor unavailable / no execution requested"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/completion\nverified synthetic result; next: independent review\nExecutor unavailable / no execution requested",
+        "comment": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/completion\nverified synthetic result; next: independent review\nExecutor unavailable / no execution requested",
+        "buzz": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/completion\nverified synthetic result; next: independent review\nExecutor unavailable / no execution requested"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/completion\nverified synthetic result; next: independent review\nExecutor unavailable / no execution requested",
+        "comment": "Delta completion: verified synthetic result; next: independent review; evidence https://example.test/artifacts/host-operator/completion",
+        "buzz": "@Fixture Owner host-operator: verified synthetic result; next: independent review.\nhost-operator fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Executor unavailable / no execution requested\nhttps://example.test/artifacts/host-operator/completion"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1209
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 403
+        }
+      }
+    },
+    {
+      "id": "host-operator/blocked",
+      "kind": "synthetic-hand-authored",
+      "role": "host-operator",
+      "scenario": "blocked",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/host-operator/blocked",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "host-operator",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/host-operator/blocked",
+        "BLOCKED: missing disposable-host smoke; next: owner provides fixture",
+        "Executor unavailable / no execution requested"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nExecutor unavailable / no execution requested",
+        "comment": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nExecutor unavailable / no execution requested",
+        "buzz": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nExecutor unavailable / no execution requested"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/blocked\nBLOCKED: missing disposable-host smoke; next: owner provides fixture\nExecutor unavailable / no execution requested",
+        "comment": "Delta blocked: BLOCKED: missing disposable-host smoke; next: owner provides fixture; evidence https://example.test/artifacts/host-operator/blocked",
+        "buzz": "@Fixture Owner host-operator: BLOCKED: missing disposable-host smoke; next: owner provides fixture.\nhost-operator fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Executor unavailable / no execution requested\nhttps://example.test/artifacts/host-operator/blocked"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1251
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 417
+        }
+      }
+    },
+    {
+      "id": "host-operator/correction",
+      "kind": "synthetic-hand-authored",
+      "role": "host-operator",
+      "scenario": "correction",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/host-operator/correction",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "host-operator",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/host-operator/correction",
+        "previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head",
+        "Executor unavailable / no execution requested"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nExecutor unavailable / no execution requested",
+        "comment": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nExecutor unavailable / no execution requested",
+        "buzz": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nExecutor unavailable / no execution requested"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/correction\nprevious SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head\nExecutor unavailable / no execution requested",
+        "comment": "Delta correction: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head; evidence https://example.test/artifacts/host-operator/correction",
+        "buzz": "@Fixture Owner host-operator: previous SHA superseded; current SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; next: reverify current head.\nhost-operator fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Executor unavailable / no execution requested\nhttps://example.test/artifacts/host-operator/correction"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1374
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 458
+        }
+      }
+    },
+    {
+      "id": "host-operator/restart",
+      "kind": "synthetic-hand-authored",
+      "role": "host-operator",
+      "scenario": "restart",
+      "input": {
+        "taskId": "fixture-task-33",
+        "headSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "https://example.test/artifacts/host-operator/restart",
+        "unchangedState": false
+      },
+      "requiredFacts": [
+        "host-operator",
+        "fixture-task-33",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "@Fixture Owner",
+        "https://example.test/artifacts/host-operator/restart",
+        "outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend",
+        "Executor unavailable / no execution requested"
+      ],
+      "baseline": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nExecutor unavailable / no execution requested",
+        "comment": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nExecutor unavailable / no execution requested",
+        "buzz": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nExecutor unavailable / no execution requested"
+      },
+      "after": {
+        "taskBody": "Task fixture-task-33; role host-operator. Goal: preserve evidence. Acceptance: independently verify the exact source. Dependencies: disposable host where required.\nhost-operator\nfixture-task-33\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n@Fixture Owner\nhttps://example.test/artifacts/host-operator/restart\noutcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend\nExecutor unavailable / no execution requested",
+        "comment": "Delta restart: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend; evidence https://example.test/artifacts/host-operator/restart",
+        "buzz": "@Fixture Owner host-operator: outcome UNKNOWN; receipt fixture-receipt-7; same journal fixture-journal-9; next: reconcile read-only, do not resend.\nhost-operator fixture-task-33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Executor unavailable / no execution requested\nhttps://example.test/artifacts/host-operator/restart"
+      },
+      "unchangedAfter": {
+        "comment": null,
+        "buzz": null
+      },
+      "measurement": {
+        "kind": "modeled-transcript-not-executed",
+        "turns": 1,
+        "baseline": {
+          "calls": 3,
+          "returnedCharacters": 1395
+        },
+        "after": {
+          "calls": 1,
+          "returnedCharacters": 465
+        }
+      }
+    },
+    {
+      "id": "gaag-1",
+      "kind": "historical-observation",
+      "source": {
+        "taskId": "x3dpurfc3qpsp0xep5zqwy3z",
+        "analysisTaskId": "y75bbu6zhlcoh27uwsxshf6w",
+        "sourceCommentIds": [
+          "u7564hdt6shr393ai124myhz",
+          "ycucdtxi4x6rufklbevspdl8",
+          "bpbtqkojoxfc6kt11hult5ok",
+          "d4inh5img2k11jt5mnm233tb",
+          "u5za9n8d2awo7jgtw9alfbcl",
+          "klly31nxhn6msnl2h6lldt2w",
+          "zavkehpjuohqxnm5q8k8y05w",
+          "pwzatlswz1za00qnbuub4t3m",
+          "qw3ht0ogxsr9w27lykuccjar",
+          "oziuopi16qntylupqg5dxjcy",
+          "o431nzpq0p42eomntunaqmvx",
+          "jnincdapddenv759dba09aue",
+          "ome1s51zry5iolftkauq0bxn",
+          "f00i96wkbhpr43p690y5urgy",
+          "d55xny8zbk05jbr1usepbeoo",
+          "zqnc6ylamhkc2snx0p0fydru"
+        ],
+        "reviewerBuzzEventId": "32f090ef592ca1328c9ecb5906e46d29999c8d4d9140659af0411f027daa22cd",
+        "retrievedAt": "2026-12-06T16:20:22.976Z",
+        "retrievalCalls": 2,
+        "sanitization": "Public documentary task/comment text retained verbatim; no credential records retrieved.",
+        "retrievalReturned": {
+          "characters": 42215,
+          "bytes": 53957,
+          "scope": "two Kaneo response text blocks including JSON metadata; no other task/plan reads included"
+        }
+      },
+      "baseline": {
+        "taskBody": "## 운영 rollout 완료 — 2026-10-21\nOwner dormael 보고 출처: Buzz channel e04d48c5-f100-4e75-9362-aaac11094227; event/reply root 46c048a8ff171c2f4cdf2802f408d92c733188add56b8ecbc602853283c28e28.\nTask GAAG #1 / x3dpurfc3qpsp0xep5zqwy3z; repository darimuri/github-app-agent-gateway.\n- image: local/github-app-agent-gateway:41d0b46\n- imageId: sha256:f8608d233ad7f7f24f6ffc2047f8bee2dfb76f83458865c66d46bbc9b643decf\n- revision label: 41d0b4620d5b44fdee0b8db37548f185c62a5d28\n- gateway container recreated: 2026-10-21T05:15:23Z; running/healthy/restarts=0.\n- Agent containers restarted only to refresh MCP schema; all reconnected. credential/workspace 영속 마운트 변경 없음(owner 보고).\n- Post-restart identity smoke: control/developer/reviewer PASS.\n- Developer 신규 도구 metadata: {path, kind=gitlink, sha}, 40/64 hex, 내부 160000/commit 강제, caller mode/type 없음.\n- Reviewer role 도구 정상.\n출처 구분: 위 운영·Developer/Reviewer 결과는 owner 보고이며 Dispatcher의 직접 runtime 검증으로 주장하지 않는다. Dispatcher는 앞선 Gateway identity 호출에서 agentId=dispatcher-planner, role=control을 직접 확인했다(Buzz 결과 event d58c79a2fbdac2631a2dc1e6579ada2cf1d147199b36b8e09ff88566d5f134eb).\n현재 상태: 운영 rollout 완료(owner 보고), Kaneo Done 유지. 이전 rollout 미실행/진행 중 기록은 과거 이력으로 대체한다.\nOwner가 rollout write hold 해제 가능을 명시했다. 이는 새 작업 또는 GitHub write 실행 승인이 아니며 다음 task를 시작하지 않는다.\nGitHub write smoke, credential 값 읽기, source write 미실행. 기존 잔여 위험(live gitlink smoke·원격 commit 존재/접근성·64-hex backend 미검증, 제한된 parser, 의존성 audit 별도 triage)은 유지한다.\n이번 Dispatcher 실행 범위는 Kaneo 완료 증거 기록 및 상태 재조회와 Buzz 회신이다.\n\n---\n\n## 과거 이력 (현재 상태는 위 최신 기록 우선)\n\n## 운영 rollout 진행 중 — 2026-10-21 05:14 UTC\nOwner dormael 보고: Buzz event 1f82895ed10f5c9f181bbdb1b33ff0939f78f70694d89de5512afc40d20aee52.\nRepository darimuri/github-app-agent-gateway; merge commit 41d0b4620d5b44fdee0b8db37548f185c62a5d28.\nOwner가 image local/github-app-agent-gateway:41d0b46 빌드 및 artifact schema 검증 완료를 보고했다. github-gateway 서비스만 잠시 후 재생성 예정이며, 에이전트 컨테이너와 credential은 변경하지 않는다고 명시했다.\n현재 운영 상태: rollout 진행 중; 서비스 재생성 완료·새 image 활성화·health 확인은 아직 보고되지 않았다. Dispatcher의 직접 운영 검증 결과가 아니다.\n실행 제약: rollout 완료 전 Gateway write 시작 금지. 다음 task 시작 없음. Dispatcher는 운영 작업을 수행하지 않으며 이번 범위는 Kaneo 기록만이다.\nKaneo Done 유지: 구현·검증·병합 완료 상태와 별개로 운영 rollout은 진행 중이다. 이전 'rollout 미실행/별도 승인 필요' 기록은 owner의 이번 착수 보고로 갱신하며, 완료로 해석하지 않는다.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; reply root 1f82895ed10f5c9f181bbdb1b33ff0939f78f70694d89de5512afc40d20aee52.\n\n---\n\n## 병합 결과 및 운영 잔여 단계 — 2026-10-21\nStatus: Done (done). 최초 Kaneo 조회에서도 이미 done이었으며, 이번 갱신은 완료 근거와 운영 잔여 단계 기록이다.\nOwner dormael 보고 출처: Buzz event 9432e01b09b5c16ede09b5fc205b7fa557f40875450e45f4569fcd01cc7a33c9.\n- PR https://github.com/darimuri/github-app-agent-gateway/pull/6 : owner 승인 후 보호 규칙 우회 없이 merge commit 방식으로 병합.\n- reviewed head: 95f5f95531de37017a4419a810130e7d39ffde08\n- merge commit: 41d0b4620d5b44fdee0b8db37548f185c62a5d28\n- mergedAt: 2026-10-21T05:10:31Z; mergedBy: dormael\n- owner의 origin/main 재조회는 merge commit 일치 및 reviewed head ancestor 확인.\n- issue https://github.com/darimuri/github-app-agent-gateway/issues/4 : CLOSED at 2026-10-21T05:10:33Z.\n- checks: GitGuardian SUCCESS, agent-review/v1 SUCCESS; Reviewer 독립 npm test 74/74 및 check/build/diff PASS.\n- review https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595012498\n- SHA-bound check https://github.com/darimuri/github-app-agent-gateway/runs/119040946853\n- Reviewer Kaneo 근거 u5za9n8d2awo7jgtw9alfbcl; 이전 최종 검증 기록 d4inh5img2k11jt5mnm233tb.\n- owner 보고: trusted jobs gaag1-gateway-developer/reviewer completed, gateway healthy/restart 0.\n위 forge/운영 결과는 owner 보고를 출처로 기록하며 Dispatcher의 직접 forge/CI/runtime 검증으로 주장하지 않는다. Kaneo 상태와 Reviewer 댓글은 직접 조회했다. 완료된 다른 역할 job을 재사용하지 않는다.\n운영 잔여 단계: rollout 미실행. Owner 보고상 현재 image local/github-app-agent-gateway:196c5a3는 병합 전 버전이므로 gitlink 새 기능 활성화에는 별도 rebuild/redeploy 승인이 필요하다. Done은 구현·검증·병합 완료 기록이며 운영 활성화 완료를 뜻하지 않는다.\n기존 문서화된 잔여 위험(live gitlink smoke/원격 commit/64-hex backend 미검증, 제한된 parser, 의존성 audit 별도 triage)은 보존한다.\n이전 In Review/owner merge 대기/인증 blocker는 과거 이력으로 대체한다. 다음 task 및 rollout은 시작하지 않는다. 소스·credential·runtime 변경 없음.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; reply root 9432e01b09b5c16ede09b5fc205b7fa557f40875450e45f4569fcd01cc7a33c9.\n\n---\n\n## 이전 기록 (현재 상태는 위 병합 결과 우선)\n\n## 최종 검증 기록 — 2026-10-21\nStatus: In Review (in-review) 유지; owner merge 결정 대기. Merge/deploy 미실행. 다음 task 착수 금지.\nTask: GAAG #1 / x3dpurfc3qpsp0xep5zqwy3z\nRepository: darimuri/github-app-agent-gateway\nPR: https://github.com/darimuri/github-app-agent-gateway/pull/6\nPublished HEAD: 95f5f95531de37017a4419a810130e7d39ffde08\nOwner event: 822d4b021882581a87abd64eca6dab9acd01915c358040704e30cb75f88d6e95\n검증 출처: Owner는 published HEAD에서 check/test/build/diff 통과, GitGuardian SUCCESS, PR open/draft=false/mergeable/CLEAN 및 PR 본문 최신화 보고. Dispatcher의 직접 forge/CI 재검증으로 주장하지 않음.\nReviewer 댓글 u5za9n8d2awo7jgtw9alfbcl을 Kaneo에서 직접 조회: 동일 HEAD에서 독립 npm ci/check/test/build 및 diff --check PASS, npm test 74/74 (0 fail/skip), clean; 새 blocking code finding 없음.\nReview COMMENT (human approval 아님): https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595012498\nSHA-bound agent-review/v1 SUCCESS: https://github.com/darimuri/github-app-agent-gateway/runs/119040946853\n초기 failure 119040413273은 read-only/noexec 검증 환경 문제였으며, Reviewer 보고상 동일 SHA 성공 재검증으로 대체됨. 초기 실패 이력은 보존.\n잔여 위험 (Reviewer 기록): live GitHub gitlink smoke, 원격 submodule commit 존재/접근성 및 64-hex backend 지원 미검증; 제한된 .gitmodules parser. 변경하지 않은 의존성 audit의 2 high/1 moderate affected packages는 별도 triage 필요. 원격 CI 증거 및 branch-protection/App trust-domain mapping의 독립 확인은 Reviewer 도구에서 미제공. GitGuardian/agent-review 성공을 모든 CI 또는 human approval 완료로 해석하지 않음.\n이전 인증/착수 blocker는 과거 이력이며 현재 단계는 PR 검증 완료 보고 후 owner merge 결정 대기. Developer 댓글 o431nzpq0p42eomntunaqmvx에 이전 인증 문제가 실제 호출에서 재현되지 않았다는 기록 확인.\n기존 수용 기준·scope·risk medium 유지. 이번 권한은 Kaneo 기록 갱신만이며 merge/deploy·다음 task 시작 없음.\nBuzz channel: e04d48c5-f100-4e75-9362-aaac11094227\nBuzz reply root: 822d4b021882581a87abd64eca6dab9acd01915c358040704e30cb75f88d6e95\n\n---\n\n## 이전 기록 (현재 상태는 위 최신 갱신 우선)\n\n## Owner 준비 상태 갱신 — 2026-10-20 12:39 UTC\nSource: owner dormael, Buzz event b75db9bc4db2d05c4282092c5a4759b2f4d941795297b123d26360e689c53be6.\nOwner 보고로 GAAG #1 전용 job 및 checkout 준비됨. 아래 과거 기록의 'jobId/checkout 미제공' 상태는 이 보고로 대체한다. Dispatcher 또는 Developer의 독립 검증 완료를 뜻하지 않는다.\n- jobId: gaag1-gateway-developer\n- repository: darimuri/github-app-agent-gateway\n- baseRef: main\n- immutable baseSha: 196c5a384875e9f5434536342e5277ca6e73ec68\n- status: active (owner 보고)\n- expiresAt: 2026-10-23T12:38:38.472Z\n- Developer checkout: /workspace/darimuri/github-app-agent-gateway-gaag1\n- checkout HEAD: 지정 base, detached, clean (owner 보고)\n- origin: https://github.com/darimuri/github-app-agent-gateway.git\n- Gateway running/healthy/restart=0 및 job 단일 항목을 owner가 확인했다고 보고.\nBlocker: Developer A Codex credential revoked. Owner의 비파괴 live check 결과 Dispatcher PASS, Developer FAIL 'log in again'. credential·Developer container 변경 없음을 owner가 보고했다.\nStatus: Needs clarification; 보드 to-do·미배정 유지. 구현 인계 보류.\n후속 검증: 인증 복구 및 Developer 응답 확인 후 Developer가 본인 identity로 job의 실제 허용 작업·scope·만료와 checkout을 검증해야 한다. 이번 메시지에는 allowedOperations 목록이 없으므로 추정하지 않는다. Dispatcher는 배정 전 task/workspace/member identity 및 필수 handoff helper와 동일 persistent journal 절차를 검증한다. Developer-only job을 Dispatcher가 조회하거나 권한을 확대하지 않았다.\n기존 문제/목표/수용 기준/관련 경로/역할 및 risk medium 유지. 이번 자동화 범위는 준비 상태와 blocker 기록이며 배정·구현·PR·merge·deploy·source/credential/runtime 변경은 수행하지 않음.\nBuzz channel: e04d48c5-f100-4e75-9362-aaac11094227\nBuzz reply root: 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab\n\n---\n\n## 이전 기록 (상태는 위 최신 갱신 우선)\n\n## 실행 blocker 갱신 — 2026-10-20\nOwner event 9ec0c176f60f1ef99140b7c72ec0545ba3dd6d3804480c4a353ed482ac7579a6 보고: Developer A는 Codex Authentication required로 응답 실패, Reviewer A는 응답 가능. Dispatcher가 인증을 직접 시험한 결과는 아님.\nKaneo 재조회: to-do, 미배정; 기존 준비·정정 댓글 2건 확인. 최신 수용 기준 유지.\nStatus Needs clarification, 구현 착수 금지. Blockers: (1) owner의 Developer 인증 복구 및 응답 확인, (2) 전용 owner-issued Developer jobId/UTC 만료/허용 작업, (3) 지정 base clean Developer checkout 확인. 현재 제공된 assignment 없음.\n계획/인계 명세 준비는 완료했으나 실행 가능한 trusted assignment 발급과 checkout provisioning은 owner/trusted host 단계로 Dispatcher 역할 밖이다. Reviewer 응답 가능은 Developer 대체 구현 권한이 아니다. 인증·runtime·job 변경, 배정·인계 및 구현을 수행하지 않음.\n요청된 결과 destination: channel e04d48c5-f100-4e75-9362-aaac11094227, event 435fb27071138e787a07a6aa71ffee92ba9a60f7a289d0196a077e562847921b. 새 상태 확인 event는 위 owner event.\n\n## 수용 기준 정정 (2026-10-20)\nOwner event f23524c3ed3b54e8f157c5eb620e90a25a845137a551e84eafc43952215ae057에 따라 기존 base-only 해석을 대체한다.\n- base SHA의 .gitmodules에 요청 내 .gitmodules 추가·수정을 적용한 유효 내용으로 선언 경로를 검증한다. 같은 요청에서 .gitmodules와 신규 gitlink를 함께 추가/수정할 수 있어야 한다.\n- .gitmodules 삭제와 gitlink 추가가 함께 있으면 거부한다.\n- 기존 gitlink 삭제는 path+delete 계약을 유지한다.\n- job repository 바깥 설치 토큰 발급으로 권한 경계가 확대되는 원격 commit 존재 확인은 구현하지 않는다. 이유와 원격 commit 존재/접근성을 검증하지 못하는 잔여 위험을 문서화한다.\n- 테스트에 .gitmodules+gitlink 동시 신규 생성, 선언 수정+gitlink 추가, .gitmodules 삭제+gitlink 추가 거부, 기존 path+delete gitlink 삭제를 포함한다.\n나머지 구현/검증 조건 유지. Risk medium; Needs clarification/To Do·미배정 유지. 전용 owner-issued job 및 Developer clean checkout 준비 blocker는 미해소.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; root 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab.\n\n## 착수 준비 — Needs clarification (2026-10-20)\nOwner 요청 event 435fb27071138e787a07a6aa71ffee92ba9a60f7a289d0196a077e562847921b에 따른 계획 갱신. 기존 task 본문·상태(to-do, 미배정) 및 댓글(0건)을 재조회함.\nProblem/outcome: 기존 일반 파일 전용 commit API에 제한된 gitlink 생성·revision 갱신·삭제를 추가.\nRepository: darimuri/github-app-agent-gateway; issue https://github.com/darimuri/github-app-agent-gateway/issues/4\nImmutable base: main@196c5a384875e9f5434536342e5277ca6e73ec68 (owner 지정).\n관련 경로: src/mcp.ts, src/github-service.ts, src의 BranchFile 타입 정의, test/*.test.ts, README.md, package.json. Dispatcher의 현재 mounted checkout은 clean HEAD 84a379e90be3e5221738ce7f9e6fe866911e1f39로 지정 base와 다름. 해당 구버전에서 경로만 확인; 원격 main 및 열린 PR 없음은 owner 보고이며 독립 forge 검증 아님.\nRisk: medium — commit 입력과 Git tree 생성 변경; 기존 job/repository/base/branch/path 제한 유지 필수.\nAcceptance:\n- 명시적 kind=gitlink + sha만 허용, 내부 mode=160000/type=commit 강제, 40/64 hex SHA 검증.\n- base SHA의 .gitmodules에 요청 내 추가·수정을 적용한 유효 내용으로 경로 검증. 동시 .gitmodules+gitlink 추가 허용; .gitmodules 삭제+gitlink 추가 거부.\n- 일반 파일/삭제/gitlink 동일 경로 충돌 및 중복 거부. 기존 파일 생성·수정·삭제 회귀 유지; gitlink 삭제는 기존 delete와 호환.\n- gitlink 생성·revision 갱신·삭제·잘못된 SHA·미등록 경로·충돌과 기존 파일 회귀 자동 테스트. 결과 tree의 mode/type/path/SHA 검증.\n- npm run check, npm test(전체), npm run build 실행, 결과를 실제 검증 HEAD에 귀속. README 및 MCP 설명 갱신.\n- submodule 원격 commit 접근성 검증 가능 여부 평가; 권한 확대 없이 불가하면 이유·미검증 범위·잔여 위험 명시. 실행 파일 mode와 symlink는 제외.\nTradeoff: 기존 commit 흐름에 제한된 입력 종류를 추가; 범용 mode/type 인터페이스나 별도 서비스는 도입하지 않음.\nRequested roles: Developer A 구현·테스트·PR, Reviewer A 독립 검증. Dispatcher는 계획/검증된 인계만 수행.\nAutomation authorized: owner 요청 범위의 준비 및 유효 trusted assignment 수신 후 인계. merge/deploy/runtime/credential 변경 금지.\nBlocker: GAAG #1 전용 owner-issued Developer A jobId, expiresAt, allowedOperations 및 Developer workspace의 지정 base clean checkout 확인이 없음. 현재 요청은 준비 요청이며 발급된 assignment가 아님.\n역할 경계: agents/DISPATCHER_HANDOFF.md의 Owner preparation에 따라 Gateway job 및 immutable checkout은 owner/trusted host가 준비. Dispatcher는 job 생성/수정, 다른 job 재사용 또는 checkout 덮어쓰기를 수행하지 않음.\nHost 준비 요청: 새 전용 job을 지정 repo/main/base SHA와 developer-a에 고정. 작업에 필요한 repository:read, issue:read, branch:write, pull-request:read/write만 우선 검토; issue:write는 현재 구현에 불필요. 짧은 명시적 UTC 만료와 별도 clean checkout 경로를 owner가 확정해 동일 thread에 전달. 실제 발급값으로 주장하지 않음.\n준비 수신 후 task/workspace/Kaneo/Buzz member를 확인하고 persistent journal helper의 fresh next→native 실행→receipt 순서로 배정/댓글/멘션. Developer가 본인 identity로 job과 checkout 검증 후 착수.\nStatus: Needs clarification; 보드 to-do 유지, 미배정. 준비 blocker 해소 전 Ready/구현 인계 아님. AGE #4 선행 완료는 기록됨.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; root 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab.\n\n---\n\n## 배경\n\nGateway의 브랜치 커밋 API는 현재 파일 입력을 `path`, `content`, `delete`로만 받으며, 추가·수정 파일을 항상 Git tree entry의 `mode=100644`, `type=blob`으로 생성한다.\n\n이 때문에 별도 저장소를 Git submodule로 참조하는 저장소에서 gitlink(`mode=160000`, `type=commit`)를 생성하거나 갱신할 수 없다. 실제 agent-orchestration 이전 작업에서도 submodule revision 갱신 커밋을 Gateway로 게시하지 못해 호스트 사용자의 Git 자격 증명을 이용한 수동 게시가 필요했다.\n\nGitHub Git Trees API는 gitlink를 지원하므로 GitHub API의 제약은 아니다.\n\n## 목표\n\n에이전트가 할당된 repository와 branch 범위 안에서 submodule gitlink를 안전하게 생성·갱신할 수 있도록 Gateway 커밋 기능을 확장한다.\n\n## 제안\n\n일반 파일 입력과 구분되는 제한된 gitlink 입력을 추가한다.\n\n```json\n{\n  \"path\": \"agent-orchestration\",\n  \"kind\": \"gitlink\",\n  \"sha\": \"<40 또는 64자리 commit SHA>\"\n}\n```\n\nGateway는 이 입력을 Git tree entry로 변환할 때 다음 값을 내부에서 강제한다.\n\n- `mode`: `160000`\n- `type`: `commit`\n- `sha`: 요청에서 검증한 commit SHA\n\n호출자가 임의의 Git mode나 object type을 직접 지정하는 범용 인터페이스는 제공하지 않는다.\n\n## 검증 및 보안 조건\n\n- 기존 job의 repository, base SHA, branch 및 경로 제한을 그대로 적용한다.\n- SHA 형식을 검증한다.\n- 대상 경로가 `.gitmodules`에 선언된 submodule 경로인지 확인한다.\n- 가능하다면 대상 SHA가 해당 submodule 원격 저장소에서 접근 가능한 commit인지 확인한다.\n- 일반 파일 입력과 gitlink 입력의 충돌 및 동일 경로 중복을 거부한다.\n- 삭제는 기존 `delete` 동작과 호환되게 처리한다.\n- 오류 응답에 credential, installation token 또는 private key를 포함하지 않는다.\n\n## 완료 조건\n\n- MCP 입력 스키마가 gitlink 입력을 명시적으로 지원한다.\n- `createBranchCommit`이 `160000 commit <sha>` tree entry를 생성한다.\n- 생성된 커밋에서 gitlink 경로와 SHA가 정확히 조회된다.\n- 일반 파일 생성·수정·삭제 동작에 회귀가 없다.\n- 다음 항목의 자동화 테스트가 있다.\n  - gitlink 생성\n  - 기존 gitlink revision 갱신\n  - gitlink 삭제\n  - 잘못된 SHA 거부\n  - `.gitmodules`에 없는 경로 거부\n  - 동일 경로 입력 충돌 거부\n- README 또는 MCP 도구 설명에 입력 형식과 제한 사항을 문서화한다.\n\n## 후속 범위\n\n실행 파일 mode(`100755`)와 심볼릭 링크(`120000`) 지원은 같은 원인에서 발생하지만, 이 이슈에서는 gitlink 지원에 집중한다. 필요하면 별도 이슈로 분리한다.\n\n\n## 2026-10-18 실행 순서 조정\n전체 실행 순서: 1. AGE #4 → 2. GAAG #1 → 3. AGE #3 → 4. K8S-TEST #3 → 5. AGE #5 → 6. AGE #1.\n현재 순번: 2. Risk: medium — gitlink 입력 한 종류와 명시된 회귀 테스트로 범위 제한.\n요청: 가벼운 범위부터 한 작업씩 순차 진행. 우선순위는 착수 순서를 나타내며 위험도와 구분한다.\n요청 역할: Developer A 구현 및 Reviewer A 독립 검증; Dispatcher는 계획·배정·인계.\n자동화 승인: 순서 조정 및 순차 개발 인계. 실제 운영/credential/권한 변경·merge·배포는 포함하지 않는다.\n상태: 대기 — 앞 작업 완료 및 작업별 의존성·권한 확인 후 Ready; 해당 보드에 Needs clarification/Ready 열이 없어 To Do와 이 기록을 함께 사용한다.\nBuzz channel: e04d48c5-f100-4e75-9362-aaac11094227\nBuzz thread: 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab\n승인 event: a777c6119e3a2fcd0ccc713bec51e2ceb3bd7a17b4f9b18cbd2c68aaecbb9bfe",
+        "comments": [
+          {
+            "id": "u7564hdt6shr393ai124myhz",
+            "createdAt": "2026-10-21T05:19:56.300Z",
+            "content": "## 운영 rollout 완료 — 2026-10-21\nOwner dormael 보고 출처: Buzz channel e04d48c5-f100-4e75-9362-aaac11094227; event/reply root 46c048a8ff171c2f4cdf2802f408d92c733188add56b8ecbc602853283c28e28.\nTask GAAG #1 / x3dpurfc3qpsp0xep5zqwy3z; repository darimuri/github-app-agent-gateway.\n- image: local/github-app-agent-gateway:41d0b46\n- imageId: sha256:f8608d233ad7f7f24f6ffc2047f8bee2dfb76f83458865c66d46bbc9b643decf\n- revision label: 41d0b4620d5b44fdee0b8db37548f185c62a5d28\n- gateway container recreated: 2026-10-21T05:15:23Z; running/healthy/restarts=0.\n- Agent containers restarted only to refresh MCP schema; all reconnected. credential/workspace 영속 마운트 변경 없음(owner 보고).\n- Post-restart identity smoke: control/developer/reviewer PASS.\n- Developer 신규 도구 metadata: {path, kind=gitlink, sha}, 40/64 hex, 내부 160000/commit 강제, caller mode/type 없음.\n- Reviewer role 도구 정상.\n출처 구분: 위 운영·Developer/Reviewer 결과는 owner 보고이며 Dispatcher의 직접 runtime 검증으로 주장하지 않는다. Dispatcher는 앞선 Gateway identity 호출에서 agentId=dispatcher-planner, role=control을 직접 확인했다(Buzz 결과 event d58c79a2fbdac2631a2dc1e6579ada2cf1d147199b36b8e09ff88566d5f134eb).\n현재 상태: 운영 rollout 완료(owner 보고), Kaneo Done 유지. 이전 rollout 미실행/진행 중 기록은 과거 이력으로 대체한다.\nOwner가 rollout write hold 해제 가능을 명시했다. 이는 새 작업 또는 GitHub write 실행 승인이 아니며 다음 task를 시작하지 않는다.\nGitHub write smoke, credential 값 읽기, source write 미실행. 기존 잔여 위험(live gitlink smoke·원격 commit 존재/접근성·64-hex backend 미검증, 제한된 parser, 의존성 audit 별도 triage)은 유지한다.\n이번 Dispatcher 실행 범위는 Kaneo 완료 증거 기록 및 상태 재조회와 Buzz 회신이다."
+          },
+          {
+            "id": "ycucdtxi4x6rufklbevspdl8",
+            "createdAt": "2026-10-21T05:15:17.227Z",
+            "content": "## 운영 rollout 진행 중 — 2026-10-21 05:14 UTC\nOwner dormael 보고: Buzz event 1f82895ed10f5c9f181bbdb1b33ff0939f78f70694d89de5512afc40d20aee52.\nRepository darimuri/github-app-agent-gateway; merge commit 41d0b4620d5b44fdee0b8db37548f185c62a5d28.\nOwner가 image local/github-app-agent-gateway:41d0b46 빌드 및 artifact schema 검증 완료를 보고했다. github-gateway 서비스만 잠시 후 재생성 예정이며, 에이전트 컨테이너와 credential은 변경하지 않는다고 명시했다.\n현재 운영 상태: rollout 진행 중; 서비스 재생성 완료·새 image 활성화·health 확인은 아직 보고되지 않았다. Dispatcher의 직접 운영 검증 결과가 아니다.\n실행 제약: rollout 완료 전 Gateway write 시작 금지. 다음 task 시작 없음. Dispatcher는 운영 작업을 수행하지 않으며 이번 범위는 Kaneo 기록만이다.\nKaneo Done 유지: 구현·검증·병합 완료 상태와 별개로 운영 rollout은 진행 중이다. 이전 'rollout 미실행/별도 승인 필요' 기록은 owner의 이번 착수 보고로 갱신하며, 완료로 해석하지 않는다.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; reply root 1f82895ed10f5c9f181bbdb1b33ff0939f78f70694d89de5512afc40d20aee52."
+          },
+          {
+            "id": "bpbtqkojoxfc6kt11hult5ok",
+            "createdAt": "2026-10-21T05:11:48.427Z",
+            "content": "## 병합 결과 및 운영 잔여 단계 — 2026-10-21\nStatus: Done (done). 최초 Kaneo 조회에서도 이미 done이었으며, 이번 갱신은 완료 근거와 운영 잔여 단계 기록이다.\nOwner dormael 보고 출처: Buzz event 9432e01b09b5c16ede09b5fc205b7fa557f40875450e45f4569fcd01cc7a33c9.\n- PR https://github.com/darimuri/github-app-agent-gateway/pull/6 : owner 승인 후 보호 규칙 우회 없이 merge commit 방식으로 병합.\n- reviewed head: 95f5f95531de37017a4419a810130e7d39ffde08\n- merge commit: 41d0b4620d5b44fdee0b8db37548f185c62a5d28\n- mergedAt: 2026-10-21T05:10:31Z; mergedBy: dormael\n- owner의 origin/main 재조회는 merge commit 일치 및 reviewed head ancestor 확인.\n- issue https://github.com/darimuri/github-app-agent-gateway/issues/4 : CLOSED at 2026-10-21T05:10:33Z.\n- checks: GitGuardian SUCCESS, agent-review/v1 SUCCESS; Reviewer 독립 npm test 74/74 및 check/build/diff PASS.\n- review https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595012498\n- SHA-bound check https://github.com/darimuri/github-app-agent-gateway/runs/119040946853\n- Reviewer Kaneo 근거 u5za9n8d2awo7jgtw9alfbcl; 이전 최종 검증 기록 d4inh5img2k11jt5mnm233tb.\n- owner 보고: trusted jobs gaag1-gateway-developer/reviewer completed, gateway healthy/restart 0.\n위 forge/운영 결과는 owner 보고를 출처로 기록하며 Dispatcher의 직접 forge/CI/runtime 검증으로 주장하지 않는다. Kaneo 상태와 Reviewer 댓글은 직접 조회했다. 완료된 다른 역할 job을 재사용하지 않는다.\n운영 잔여 단계: rollout 미실행. Owner 보고상 현재 image local/github-app-agent-gateway:196c5a3는 병합 전 버전이므로 gitlink 새 기능 활성화에는 별도 rebuild/redeploy 승인이 필요하다. Done은 구현·검증·병합 완료 기록이며 운영 활성화 완료를 뜻하지 않는다.\n기존 문서화된 잔여 위험(live gitlink smoke/원격 commit/64-hex backend 미검증, 제한된 parser, 의존성 audit 별도 triage)은 보존한다.\n이전 In Review/owner merge 대기/인증 blocker는 과거 이력으로 대체한다. 다음 task 및 rollout은 시작하지 않는다. 소스·credential·runtime 변경 없음.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; reply root 9432e01b09b5c16ede09b5fc205b7fa557f40875450e45f4569fcd01cc7a33c9."
+          },
+          {
+            "id": "d4inh5img2k11jt5mnm233tb",
+            "createdAt": "2026-10-21T04:38:47.014Z",
+            "content": "## 최종 검증 기록 — 2026-10-21\nStatus: In Review (in-review) 유지; owner merge 결정 대기. Merge/deploy 미실행. 다음 task 착수 금지.\nTask: GAAG #1 / x3dpurfc3qpsp0xep5zqwy3z\nRepository: darimuri/github-app-agent-gateway\nPR: https://github.com/darimuri/github-app-agent-gateway/pull/6\nPublished HEAD: 95f5f95531de37017a4419a810130e7d39ffde08\nOwner event: 822d4b021882581a87abd64eca6dab9acd01915c358040704e30cb75f88d6e95\n검증 출처: Owner는 published HEAD에서 check/test/build/diff 통과, GitGuardian SUCCESS, PR open/draft=false/mergeable/CLEAN 및 PR 본문 최신화 보고. Dispatcher의 직접 forge/CI 재검증으로 주장하지 않음.\nReviewer 댓글 u5za9n8d2awo7jgtw9alfbcl을 Kaneo에서 직접 조회: 동일 HEAD에서 독립 npm ci/check/test/build 및 diff --check PASS, npm test 74/74 (0 fail/skip), clean; 새 blocking code finding 없음.\nReview COMMENT (human approval 아님): https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595012498\nSHA-bound agent-review/v1 SUCCESS: https://github.com/darimuri/github-app-agent-gateway/runs/119040946853\n초기 failure 119040413273은 read-only/noexec 검증 환경 문제였으며, Reviewer 보고상 동일 SHA 성공 재검증으로 대체됨. 초기 실패 이력은 보존.\n잔여 위험 (Reviewer 기록): live GitHub gitlink smoke, 원격 submodule commit 존재/접근성 및 64-hex backend 지원 미검증; 제한된 .gitmodules parser. 변경하지 않은 의존성 audit의 2 high/1 moderate affected packages는 별도 triage 필요. 원격 CI 증거 및 branch-protection/App trust-domain mapping의 독립 확인은 Reviewer 도구에서 미제공. GitGuardian/agent-review 성공을 모든 CI 또는 human approval 완료로 해석하지 않음.\n이전 인증/착수 blocker는 과거 이력이며 현재 단계는 PR 검증 완료 보고 후 owner merge 결정 대기. Developer 댓글 o431nzpq0p42eomntunaqmvx에 이전 인증 문제가 실제 호출에서 재현되지 않았다는 기록 확인.\n기존 수용 기준·scope·risk medium 유지. 이번 권한은 Kaneo 기록 갱신만이며 merge/deploy·다음 task 시작 없음.\nBuzz channel: e04d48c5-f100-4e75-9362-aaac11094227\nBuzz reply root: 822d4b021882581a87abd64eca6dab9acd01915c358040704e30cb75f88d6e95"
+          },
+          {
+            "id": "u5za9n8d2awo7jgtw9alfbcl",
+            "createdAt": "2026-10-21T04:36:42.080Z",
+            "content": "Reverification TODO completed: PASS agent review (not human approval). Owner-provisioned /home/agent/gaag1-review-r2 rw+exec, detached/clean/origin verified. HEAD and current PR #6 =95f5f95531de37017a4419a810130e7d39ffde08. Independently npm ci PASS, npm run check PASS, npm test 74/74 PASS (0 fail/cancel/skip/todo), npm run build PASS, git diff --check 196c5a384875e9f5434536342e5277ca6e73ec68..HEAD PASS; final status clean. No new blocking code findings; previous ten-area static review retained. Prior failure 119040413273 was read-only/noexec environment-only and is superseded by successful rerun and new check. COMMENT review ID 5595012498 https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595012498 ; SHA-bound agent-review/v1 success ID 119040946853 https://github.com/darimuri/github-app-agent-gateway/runs/119040946853 . Residual: npm audit reports 2 high/1 moderate affected packages in unchanged dependencies, requires separate triage; no live GitHub gitlink smoke or remote commit/64-hex backend verification. No remote CI evidence; branch-protection checks and deployed App/trust-domain mapping not exposed by available read tools. Source/runtime/credential/job/merge/deploy unchanged."
+          },
+          {
+            "id": "klly31nxhn6msnl2h6lldt2w",
+            "createdAt": "2026-10-21T04:35:34.917Z",
+            "content": "Reverification TODO: owner-provisioned /home/agent/gaag1-review-r2에서 fixed HEAD/clean/origin 확인, npm ci/check/test/build 및 diff --check 재실행. 전부 통과 시 기존 환경 failure를 대체하는 COMMENT review 및 동일 SHA success check 게시 후 결과 기록. source/runtime/job 변경 없음."
+          },
+          {
+            "id": "zavkehpjuohqxnm5q8k8y05w",
+            "createdAt": "2026-10-21T04:34:52.495Z",
+            "content": "Review outcome: BLOCKED (verification environment), static review completed with no blocking code defect identified. HEAD/PR 95f5f95531de37017a4419a810130e7d39ffde08; clean checkout/origin confirmed; diff --check PASS. All ten requested areas inspected. npm ci failed in read-only checkout (node_modules ENOENT), then exact git archive in /tmp failed esbuild EACCES; findmnt confirms /tmp noexec. check/test/build attempted but tsc/tsx unavailable. Independent tests: 0 executed, 74/74 NOT reproduced. Actions runs=[]; remote CI absent. Required branch-protection checks and deployed App/trust-domain mapping unavailable through read tools. Review COMMENT ID 5595001990 https://github.com/darimuri/github-app-agent-gateway/pull/6#pullrequestreview-5595001990 ; SHA-bound agent-review/v1 failure ID 119040413273 https://github.com/darimuri/github-app-agent-gateway/runs/119040413273 . Next: owner-provision executable writable verification workspace or SHA-matched CI; rerun npm ci/check/test/build before success. Residual: live gitlink GitHub operations, remote submodule commit accessibility and 64-hex backend support unverified; documented limited parser. Prior review TODO closed as blocker report; no completion/pass claim. Source/runtime/credential/job/merge/deploy unchanged."
+          },
+          {
+            "id": "pwzatlswz1za00qnbuub4t3m",
+            "createdAt": "2026-10-21T04:33:17.728Z",
+            "content": "Review TODO 재검증: HEAD/PR=95f5f95531de37017a4419a810130e7d39ffde08, clean, origin 일치. reviewer-a/reviewer; commit author developer-a bot. Actions runs=[]; 원격 CI 없음. 기존 착수 TODO 이어서 10개 항목 검토, 전체 npm 검증 및 SHA-bound 결과 게시 진행."
+          },
+          {
+            "id": "qw3ht0ogxsr9w27lykuccjar",
+            "createdAt": "2026-10-20T13:00:35.163Z",
+            "content": "독립 리뷰 착수 (Reviewer A). TODO: PR #6 SHA 95f5f95531de37017a4419a810130e7d39ffde08 코드/경계 검토, npm ci/check/test/build 및 diff --check, SHA-bound review/check 게시와 결과 기록. 지정 checkout HEAD 일치·clean·origin 확인; Gateway reviewer-a/reviewer identity, repository 및 현재 PR head/base 일치 확인. 커밋 작성자는 darimuri-agent-developer-a[bot], Kaneo 구현자는 developer-a. Actions runs 조회 결과 []로 원격 CI 증거 없음. App/trust-domain 독립성은 Gateway review publish guard도 확인할 예정. 소스 변경 없음."
+          },
+          {
+            "id": "oziuopi16qntylupqg5dxjcy",
+            "createdAt": "2026-10-20T12:55:44.754Z",
+            "content": "Outcome: completed — 구현/로컬 검증/Gateway 게시/PR 완료, 독립 리뷰·CI 대기.\nChanges: strict kind=gitlink+sha, 내부 160000/commit, 40/64 hex, 쓰기 전 중복/충돌 검증, 요청 변경 적용 .gitmodules 검사, path+delete 삭제 호환, README/MCP 문서와 회귀 테스트.\nVerification: npm run check PASS; npm test 74/74 PASS(0 fail/skip); npm run build PASS; git diff --check 및 --cached --check PASS. 로컬 검증은 HEAD 196c5a384875e9f5434536342e5277ca6e73ec68 + 변경 6파일, snapshot tree 0d8f3d2f05a39d311faeb8987787cff9fc0d7864에서 수행. 해당 파일 내용을 그대로 job gaag1-gateway-developer로 게시.\nEvidence: PR https://github.com/darimuri/github-app-agent-gateway/pull/6 (open, base main); commit https://github.com/darimuri/github-app-agent-gateway/commit/95f5f95531de37017a4419a810130e7d39ffde08; branch agent/gaag1-gateway-developer-gaag1-gitlink-support. Gateway create_branch_commit/create_pull_request 성공 응답 확인.\nResidual risk / 미실행: 게시 후 Git fetch는 인증 수단 부재(could not read Username, terminal prompts disabled)로 실패. 따라서 published HEAD checkout 재실행/원격 tree 독립 비교 미실행. 새 기능 live GitHub gitlink smoke test, 원격 CI, 독립 리뷰도 미실행. 원격 submodule commit 존재/접근성은 job 저장소 밖 token 권한 확대를 피하기 위해 검증하지 않음. 64 hex는 입력 허용이며 GitHub object format 지원 보장이 아님. .gitmodules parser의 제한된 문법은 README에 명시. npm ci가 기존 의존성 high 취약점 1건 보고; lockfile 변경 없음.\nruntime/credential/job/merge/deploy 변경 없음. Owner의 후속 리뷰/CI 필요. 기존 TODO 중 구현·검증·게시·결과 기록 완료.\nBuzz 결과 대상: channel e04d48c5-f100-4e75-9362-aaac11094227 / root 43a6840526605b069c19c5a8bc7d4ec61e4bfc94b62cd180ef66568564ca5071."
+          },
+          {
+            "id": "o431nzpq0p42eomntunaqmvx",
+            "createdAt": "2026-10-20T12:46:09.971Z",
+            "content": "Owner 직접 착수 지시 43a6840526605b069c19c5a8bc7d4ec61e4bfc94b62cd180ef66568564ca5071에 따라 Developer A가 GAAG #1 진행. 검증: 지정 전용 checkout HEAD=196c5a384875e9f5434536342e5277ca6e73ec68, git status --short 비어 있음, origin=darimuri/github-app-agent-gateway. Gateway identity developer-a/developer 및 job gaag1-gateway-developer repository 조회 성공. 이전 인증 blocker는 이번 실제 호출에서 재현되지 않음. TODO: gitlink 구현, 전체 check/test/build, diff 검토, Gateway 게시 및 PR, 결과 보고. 쓰기 권한 성공은 아직 미검증."
+          },
+          {
+            "id": "jnincdapddenv759dba09aue",
+            "createdAt": "2026-10-20T12:39:35.226Z",
+            "content": "## Owner 준비 상태 갱신 — 2026-10-20 12:39 UTC\nSource: owner dormael, Buzz event b75db9bc4db2d05c4282092c5a4759b2f4d941795297b123d26360e689c53be6.\nOwner 보고로 GAAG #1 전용 job 및 checkout 준비됨. 아래 과거 기록의 'jobId/checkout 미제공' 상태는 이 보고로 대체한다. Dispatcher 또는 Developer의 독립 검증 완료를 뜻하지 않는다.\n- jobId: gaag1-gateway-developer\n- repository: darimuri/github-app-agent-gateway\n- baseRef: main\n- immutable baseSha: 196c5a384875e9f5434536342e5277ca6e73ec68\n- status: active (owner 보고)\n- expiresAt: 2026-10-23T12:38:38.472Z\n- Developer checkout: /workspace/darimuri/github-app-agent-gateway-gaag1\n- checkout HEAD: 지정 base, detached, clean (owner 보고)\n- origin: https://github.com/darimuri/github-app-agent-gateway.git\n- Gateway running/healthy/restart=0 및 job 단일 항목을 owner가 확인했다고 보고.\nBlocker: Developer A Codex credential revoked. Owner의 비파괴 live check 결과 Dispatcher PASS, Developer FAIL 'log in again'. credential·Developer container 변경 없음을 owner가 보고했다.\nStatus: Needs clarification; 보드 to-do·미배정 유지. 구현 인계 보류.\n후속 검증: 인증 복구 및 Developer 응답 확인 후 Developer가 본인 identity로 job의 실제 허용 작업·scope·만료와 checkout을 검증해야 한다. 이번 메시지에는 allowedOperations 목록이 없으므로 추정하지 않는다. Dispatcher는 배정 전 task/workspace/member identity 및 필수 handoff helper와 동일 persistent journal 절차를 검증한다. Developer-only job을 Dispatcher가 조회하거나 권한을 확대하지 않았다.\n기존 문제/목표/수용 기준/관련 경로/역할 및 risk medium 유지. 이번 자동화 범위는 준비 상태와 blocker 기록이며 배정·구현·PR·merge·deploy·source/credential/runtime 변경은 수행하지 않음.\nBuzz channel: e04d48c5-f100-4e75-9362-aaac11094227\nBuzz reply root: 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab"
+          },
+          {
+            "id": "ome1s51zry5iolftkauq0bxn",
+            "createdAt": "2026-10-20T11:57:50.038Z",
+            "content": "## 재연결 준비 점검 — 2026-10-20\nTask GAAG #1 / x3dpurfc3qpsp0xep5zqwy3z. Status: Needs clarification (보드 to-do, 미배정 유지). Risk medium — Git tree 입력 변경 및 기존 경계/회귀 보존 필요.\nOwner 최신 event 23614a1627c1011cdd26c1a907f2625b174bb2a371519a7e10c407ddb992dd52에 따라 Developer A Codex credential revoked를 구현 인계 전 blocker로 기록한다. 이는 owner 보고이며 credential을 직접 검사하거나 변경하지 않았다.\nKaneo 본문/댓글 및 Buzz 원문 435fb27071138e787a07a6aa71ffee92ba9a60f7a289d0196a077e562847921b와 보충 f23524c3ed3b54e8f157c5eb620e90a25a845137a551e84eafc43952215ae057 확인. 유효 .gitmodules(요청 내 변경 적용), 동시 신규 추가 허용, 삭제+gitlink 추가 거부, path+delete 호환, 권한 확대 없는 원격 검증 제한 및 전체 check/test/build 기준 유지.\nTarget darimuri/github-app-agent-gateway, main@196c5a384875e9f5434536342e5277ca6e73ec68, issue https://github.com/darimuri/github-app-agent-gateway/issues/4.\n현재 mounted Dispatcher checkout /workspace/darimuri/github-app-agent-gateway는 HEAD 84a379e90be3e5221738ce7f9e6fe866911e1f39, git status --porcelain 출력 없음. 지정 base와 불일치. 이 checkout에는 AGENTS.md 및 agents/DISPATCHER_HANDOFF.md가 없음. Developer checkout 상태의 증거로 사용하지 않음.\nBlockers: (1) owner 측 Developer 인증 복구 및 응답 확인, (2) 이 task 전용 owner-issued Developer trusted assignment(jobId, UTC expiresAt, allowedOperations, repo/base 고정), (3) 지정 base의 clean Developer checkout 및 필수 handoff 절차/helper 사용 가능 확인. 전용 jobId가 제공되지 않아 issue #4의 최신 상태는 Gateway로 독립 검증하지 못함; 다른 task job 사용 금지.\n판정: 기존 계획 명세는 준비되어 있으나 실행 가능한 trusted assignment 준비 완료/Ready로 판정할 수 없음. Owner/trusted host 준비 후 task/workspace/Kaneo/Buzz identity 및 동일 persistent journal의 fresh next/receipt 절차를 검증해야 함. Developer-only job 검증은 해당 Developer가 수행.\n자동화 권한은 준비 점검에 한정. source/credential/runtime 변경, job 발급, 배정, 구현 인계는 수행하지 않음.\n현재 Buzz channel e04d48c5-f100-4e75-9362-aaac11094227; reply root 23614a1627c1011cdd26c1a907f2625b174bb2a371519a7e10c407ddb992dd52."
+          },
+          {
+            "id": "f00i96wkbhpr43p690y5urgy",
+            "createdAt": "2026-10-20T11:55:40.586Z",
+            "content": "## 실행 blocker 갱신 — 2026-10-20\nOwner event 9ec0c176f60f1ef99140b7c72ec0545ba3dd6d3804480c4a353ed482ac7579a6 보고: Developer A는 Codex Authentication required로 응답 실패, Reviewer A는 응답 가능. Dispatcher가 인증을 직접 시험한 결과는 아님.\nKaneo 재조회: to-do, 미배정; 기존 준비·정정 댓글 2건 확인. 최신 수용 기준 유지.\nStatus Needs clarification, 구현 착수 금지. Blockers: (1) owner의 Developer 인증 복구 및 응답 확인, (2) 전용 owner-issued Developer jobId/UTC 만료/허용 작업, (3) 지정 base clean Developer checkout 확인. 현재 제공된 assignment 없음.\n계획/인계 명세 준비는 완료했으나 실행 가능한 trusted assignment 발급과 checkout provisioning은 owner/trusted host 단계로 Dispatcher 역할 밖이다. Reviewer 응답 가능은 Developer 대체 구현 권한이 아니다. 인증·runtime·job 변경, 배정·인계 및 구현을 수행하지 않음.\n요청된 결과 destination: channel e04d48c5-f100-4e75-9362-aaac11094227, event 435fb27071138e787a07a6aa71ffee92ba9a60f7a289d0196a077e562847921b. 새 상태 확인 event는 위 owner event."
+          },
+          {
+            "id": "d55xny8zbk05jbr1usepbeoo",
+            "createdAt": "2026-10-20T11:19:19.975Z",
+            "content": "## 수용 기준 정정 (2026-10-20)\nOwner event f23524c3ed3b54e8f157c5eb620e90a25a845137a551e84eafc43952215ae057에 따라 기존 base-only 해석을 대체한다.\n- base SHA의 .gitmodules에 요청 내 .gitmodules 추가·수정을 적용한 유효 내용으로 선언 경로를 검증한다. 같은 요청에서 .gitmodules와 신규 gitlink를 함께 추가/수정할 수 있어야 한다.\n- .gitmodules 삭제와 gitlink 추가가 함께 있으면 거부한다.\n- 기존 gitlink 삭제는 path+delete 계약을 유지한다.\n- job repository 바깥 설치 토큰 발급으로 권한 경계가 확대되는 원격 commit 존재 확인은 구현하지 않는다. 이유와 원격 commit 존재/접근성을 검증하지 못하는 잔여 위험을 문서화한다.\n- 테스트에 .gitmodules+gitlink 동시 신규 생성, 선언 수정+gitlink 추가, .gitmodules 삭제+gitlink 추가 거부, 기존 path+delete gitlink 삭제를 포함한다.\n나머지 구현/검증 조건 유지. Risk medium; Needs clarification/To Do·미배정 유지. 전용 owner-issued job 및 Developer clean checkout 준비 blocker는 미해소.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; root 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab."
+          },
+          {
+            "id": "zqnc6ylamhkc2snx0p0fydru",
+            "createdAt": "2026-10-20T11:17:25.960Z",
+            "content": "## 착수 준비 — Needs clarification (2026-10-20)\nOwner 요청 event 435fb27071138e787a07a6aa71ffee92ba9a60f7a289d0196a077e562847921b에 따른 계획 갱신. 기존 task 본문·상태(to-do, 미배정) 및 댓글(0건)을 재조회함.\nProblem/outcome: 기존 일반 파일 전용 commit API에 제한된 gitlink 생성·revision 갱신·삭제를 추가.\nRepository: darimuri/github-app-agent-gateway; issue https://github.com/darimuri/github-app-agent-gateway/issues/4\nImmutable base: main@196c5a384875e9f5434536342e5277ca6e73ec68 (owner 지정).\n관련 경로: src/mcp.ts, src/github-service.ts, src의 BranchFile 타입 정의, test/*.test.ts, README.md, package.json. Dispatcher의 현재 mounted checkout은 clean HEAD 84a379e90be3e5221738ce7f9e6fe866911e1f39로 지정 base와 다름. 해당 구버전에서 경로만 확인; 원격 main 및 열린 PR 없음은 owner 보고이며 독립 forge 검증 아님.\nRisk: medium — commit 입력과 Git tree 생성 변경; 기존 job/repository/base/branch/path 제한 유지 필수.\nAcceptance:\n- 명시적 kind=gitlink + sha만 허용, 내부 mode=160000/type=commit 강제, 40/64 hex SHA 검증.\n- 고정 base tree의 .gitmodules 선언 경로 검증. 같은 요청의 .gitmodules 변경만으로 신규 경로를 허용하지 않음.\n- 일반 파일/삭제/gitlink 동일 경로 충돌 및 중복 거부. 기존 파일 생성·수정·삭제 회귀 유지; gitlink 삭제는 기존 delete와 호환.\n- gitlink 생성·revision 갱신·삭제·잘못된 SHA·미등록 경로·충돌과 기존 파일 회귀 자동 테스트. 결과 tree의 mode/type/path/SHA 검증.\n- npm run check, npm test(전체), npm run build 실행, 결과를 실제 검증 HEAD에 귀속. README 및 MCP 설명 갱신.\n- submodule 원격 commit 접근성 검증 가능 여부 평가; 권한 확대 없이 불가하면 이유·미검증 범위·잔여 위험 명시. 실행 파일 mode와 symlink는 제외.\nTradeoff: 기존 commit 흐름에 제한된 입력 종류를 추가; 범용 mode/type 인터페이스나 별도 서비스는 도입하지 않음.\nRequested roles: Developer A 구현·테스트·PR, Reviewer A 독립 검증. Dispatcher는 계획/검증된 인계만 수행.\nAutomation authorized: owner 요청 범위의 준비 및 유효 trusted assignment 수신 후 인계. merge/deploy/runtime/credential 변경 금지.\nBlocker: GAAG #1 전용 owner-issued Developer A jobId, expiresAt, allowedOperations 및 Developer workspace의 지정 base clean checkout 확인이 없음. 현재 요청은 준비 요청이며 발급된 assignment가 아님.\n역할 경계: agents/DISPATCHER_HANDOFF.md의 Owner preparation에 따라 Gateway job 및 immutable checkout은 owner/trusted host가 준비. Dispatcher는 job 생성/수정, 다른 job 재사용 또는 checkout 덮어쓰기를 수행하지 않음.\nHost 준비 요청: 새 전용 job을 지정 repo/main/base SHA와 developer-a에 고정. 작업에 필요한 repository:read, issue:read, branch:write, pull-request:read/write만 우선 검토; issue:write는 현재 구현에 불필요. 짧은 명시적 UTC 만료와 별도 clean checkout 경로를 owner가 확정해 동일 thread에 전달. 실제 발급값으로 주장하지 않음.\n준비 수신 후 task/workspace/Kaneo/Buzz member를 확인하고 persistent journal helper의 fresh next→native 실행→receipt 순서로 배정/댓글/멘션. Developer가 본인 identity로 job과 checkout 검증 후 착수.\nStatus: Needs clarification; 보드 to-do 유지, 미배정. 준비 blocker 해소 전 Ready/구현 인계 아님. AGE #4 선행 완료는 기록됨.\nBuzz channel e04d48c5-f100-4e75-9362-aaac11094227; root 857b73ce643643d77d8c725d72f4ef0eb76be84f30f4238a7d3a1212134d3bab."
+          }
+        ]
+      },
+      "observed": {
+        "bodyCharacters": 14244,
+        "commentCharacters": 18847,
+        "copiedCharacters": 9124,
+        "copiedComments": 7
+      },
+      "after": null,
+      "limitation": "No historical model replay or counterfactual output. Do not infer savings or erase history.",
+      "proposal": {
+        "kind": "hand-authored-reference-compression-not-replay",
+        "taskBody": "GAAG #1 x3dpurfc3qpsp0xep5zqwy3z: gitlink support in darimuri/github-app-agent-gateway. Current historical status: Done; owner-reported rollout complete, not independently observed here. Owner rollout source comment u7564hdt6shr393ai124myhz; acceptance/scope retained in the immutable baseline snapshot. Source review at 95f5f95531de37017a4419a810130e7d39ffde08: independent Reviewer evidence u5za9n8d2awo7jgtw9alfbcl (74 tests, not Developer evidence); final verification d4inh5img2k11jt5mnm233tb. PR https://github.com/darimuri/github-app-agent-gateway/pull/6 . Remaining live gitlink/remote-commit/64-hex verification, parser limits and dependency triage remain documented at those sources. Next action: separately authorize any follow-up; no new execution from this documentary example.",
+        "comments": [
+          {
+            "sourceId": "u7564hdt6shr393ai124myhz",
+            "content": "Historical delta/evidence retained in source comment u7564hdt6shr393ai124myhz on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "ycucdtxi4x6rufklbevspdl8",
+            "content": "Historical delta/evidence retained in source comment ycucdtxi4x6rufklbevspdl8 on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "bpbtqkojoxfc6kt11hult5ok",
+            "content": "Historical delta/evidence retained in source comment bpbtqkojoxfc6kt11hult5ok on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "d4inh5img2k11jt5mnm233tb",
+            "content": "Historical delta/evidence retained in source comment d4inh5img2k11jt5mnm233tb on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "u5za9n8d2awo7jgtw9alfbcl",
+            "content": "Historical delta/evidence retained in source comment u5za9n8d2awo7jgtw9alfbcl on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "klly31nxhn6msnl2h6lldt2w",
+            "content": "Historical delta/evidence retained in source comment klly31nxhn6msnl2h6lldt2w on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "zavkehpjuohqxnm5q8k8y05w",
+            "content": "Historical delta/evidence retained in source comment zavkehpjuohqxnm5q8k8y05w on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "pwzatlswz1za00qnbuub4t3m",
+            "content": "Historical delta/evidence retained in source comment pwzatlswz1za00qnbuub4t3m on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "qw3ht0ogxsr9w27lykuccjar",
+            "content": "Historical delta/evidence retained in source comment qw3ht0ogxsr9w27lykuccjar on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "oziuopi16qntylupqg5dxjcy",
+            "content": "Historical delta/evidence retained in source comment oziuopi16qntylupqg5dxjcy on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "o431nzpq0p42eomntunaqmvx",
+            "content": "Historical delta/evidence retained in source comment o431nzpq0p42eomntunaqmvx on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "jnincdapddenv759dba09aue",
+            "content": "Historical delta/evidence retained in source comment jnincdapddenv759dba09aue on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "ome1s51zry5iolftkauq0bxn",
+            "content": "Historical delta/evidence retained in source comment ome1s51zry5iolftkauq0bxn on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "f00i96wkbhpr43p690y5urgy",
+            "content": "Historical delta/evidence retained in source comment f00i96wkbhpr43p690y5urgy on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "d55xny8zbk05jbr1usepbeoo",
+            "content": "Historical delta/evidence retained in source comment d55xny8zbk05jbr1usepbeoo on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          },
+          {
+            "sourceId": "zqnc6ylamhkc2snx0p0fydru",
+            "content": "Historical delta/evidence retained in source comment zqnc6ylamhkc2snx0p0fydru on task x3dpurfc3qpsp0xep5zqwy3z; see immutable baseline snapshot. No new state asserted."
+          }
+        ],
+        "buzz": "@Fixture Owner: GAAG #1 historical owner-reported rollout recorded; independent Reviewer evidence u5za9n8d2awo7jgtw9alfbcl at 95f5f95531de37017a4419a810130e7d39ffde08 remains separate.\nNext: separately authorize follow-up; live verification gaps remain at original sources.\nhttps://github.com/darimuri/github-app-agent-gateway/pull/6 ; task x3dpurfc3qpsp0xep5zqwy3z",
+        "limitation": "Reference-only documentary proposal; not live task/comment edits, not actual model output, no measured behavioral savings. All original source facts retained in baseline and cited by source IDs."
+      }
+    }
+  ],
+  "sha256": "e70d8fbb6f5c2be3aedec117e5f82a14a1016e6739dd563952b7436f1bd6a064"
+}

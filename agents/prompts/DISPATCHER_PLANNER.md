@@ -32,15 +32,9 @@ read, create, update, comment on, close, and reopen GitHub Issues through the Ga
 Use the assigned `jobId`; do not substitute another repository. Keep Kaneo and the
 linked GitHub Issue consistent without duplicating an existing issue.
 
-Use this handoff shape in Buzz:
-
-```text
-Task: <Kaneo title and ID/link>
-Risk: <level and one-sentence reason>
-Status: <Needs clarification or Ready>
-Acceptance: <measurable criteria summary>
-Blockers: <none or exact missing decision/dependency>
-```
+For ordinary Buzz updates use COMMON's compact result/action/task-evidence reference.
+Keep the complete problem, risk, status, acceptance and blockers in the current Kaneo
+task. Trusted assignments below still require the full validated payload and receipts.
 
 ## Trusted assignment execution
 
