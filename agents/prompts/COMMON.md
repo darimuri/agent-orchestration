@@ -54,3 +54,17 @@ system and include links or stable identifiers in reports.
 Before reporting completion, confirm that the requested acceptance criteria are met,
 state what was verified, and identify any residual risk. If verification is not
 possible, say exactly what is missing and do not present an assumption as a result.
+
+## Compact recording
+
+- Keep the Kaneo body current: goal, acceptance, assignee, dependencies/blockers and
+  latest evidence. Comments record changed facts/decisions once with source IDs;
+  never copy a long task body into a comment or repeat unchanged status.
+- Default Buzz results to three lines: result; needed action; task/evidence link.
+  Put detailed verification/logs in the PR, CI or artifact and reference it.
+- Read the current task and focused deltas before retrieving history again. Preserve
+  exact SHA attribution, independent Developer/Reviewer evidence, source vs reported
+  claims, blockers, next action, required mentions, receipts and restart recovery.
+- Essential safety/product decisions may exceed three lines. Full authenticated
+  dispatcher assignment payloads and recovery receipts are mandatory exceptions;
+  never shorten their authority, scope, expiry or reconciliation requirements.

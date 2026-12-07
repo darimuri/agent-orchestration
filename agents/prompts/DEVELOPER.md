@@ -44,7 +44,10 @@ Before handoff:
 If blocked, preserve the workspace, describe the exact blocker and evidence, and do not
 invent a successful result.
 
-Use this handoff shape in Buzz and the PR description:
+Use COMMON's compact Buzz result/action/task-evidence reference, mentioning the
+delegator. Keep detailed verification in the PR or linked implementation artifact,
+with exact tested SHA and independent review still required. Use this detailed shape
+in the PR description:
 
 ```text
 Outcome: <completed or blocked>

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validateHostOperator, openInstanceLock, launchHostOperator } from './host-operator-entrypoint.mjs';
@@ -32,14 +33,14 @@ test('actual flock excludes second loader, retains child-held descriptor after l
 test('guard CLI offers no fixture overrides and prints no credential values',()=>{const cli=fileURLToPath(new URL('./host-operator-entrypoint.mjs',import.meta.url));const r=spawnSync(process.execPath,[cli,'--fixture','dummy-private-sentinel'],{env:{PATH:process.env.PATH,HOME:'/tmp'},encoding:'utf8'});assert.equal(r.status,1);assert.equal(r.stdout,'');assert.equal(r.stderr,'host-operator: startup denied\n');});
 
 test('sandbox guard + actual generic loader composes fourth prompt/Git/Codex/Kaneo-only state and restarts',async t=>{
- if(identity.uid!==10001||identity.gid!==10001){assert.throws(()=>validateHostOperator());return;}
+ if(identity.uid!==10001||identity.gid!==10001){assert.throws(()=>validateHostOperator());t.skip('real loader requires UID/GID10001; not loading acceptance');return;}
  const f=fixture(t);const here=path.dirname(fileURLToPath(import.meta.url));
  f.env.AGENT_CREDENTIALS_DIR=f.paths.credentials;f.env.AGENT_COMMON_PROMPT=f.paths.prompts+'/COMMON.md';
- fs.writeFileSync(f.paths.prompts+'/HOST_OPERATOR.md',fs.readFileSync(path.join(here,'../prompts/HOST_OPERATOR.md')));
+ for(const name of ['COMMON.md','HOST_OPERATOR.md'])fs.writeFileSync(f.paths.prompts+'/'+name,fs.readFileSync(path.join(here,'../prompts',name)));
  fs.writeFileSync(f.paths.credentials+'/codex-auth.json','{}');fs.writeFileSync(f.paths.credentials+'/kaneo-credentials.json','{}');
  const marker=f.root+'/loaded.json';const script=`const fs=require('fs');fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify({command:process.env.BUZZ_ACP_AGENT_COMMAND,key:!!process.env.BUZZ_PRIVATE_KEY,tag:!!process.env.BUZZ_AUTH_TAG,gateway:process.env.GITHUB_GATEWAY_AGENT_TOKEN??null,prompt:fs.readFileSync(process.env.BUZZ_ACP_SYSTEM_PROMPT_FILE,'utf8'),mcp:fs.readFileSync(process.env.CODEX_HOME+'/config.toml','utf8')}));`;
  const launch=()=>launchHostOperator([process.execPath,'-e',script],{...f,entrypoint:path.join(here,'agent-entrypoint.sh')});
- for(let i=0;i<2;i++){const c=launch();assert.equal((await once(c,'exit'))[0],0);const value=JSON.parse(fs.readFileSync(marker));assert.equal(value.command,'codex-acp');assert(value.key&&value.tag);assert.equal(value.gateway,null);assert(value.prompt.includes('<role-instructions role="host-operator">'));assert(value.prompt.includes('Executor unavailable / no execution requested'));assert(value.mcp.includes('[mcp_servers.kaneo]'));assert(!value.mcp.includes('github_gateway'));assert.equal(fs.readFileSync(f.paths.home+'/.gitconfig','utf8'),fs.readFileSync(f.paths.credentials+'/gitconfig','utf8'));}
+ for(let i=0;i<2;i++){const c=launch();assert.equal((await once(c,'exit'))[0],0);const value=JSON.parse(fs.readFileSync(marker));assert.equal(value.command,'codex-acp');assert(value.key&&value.tag);assert.equal(value.gateway,null);assert.equal(value.prompt,'<common-instructions>\n'+fs.readFileSync(f.paths.prompts+'/COMMON.md','utf8')+'\n</common-instructions>\n\n<role-instructions role="host-operator">\n'+fs.readFileSync(f.paths.prompts+'/HOST_OPERATOR.md','utf8')+'\n</role-instructions>\n');assert.equal(value.prompt.split('## Compact recording').length-1,1);t.diagnostic('host-operator effective prompt sha256='+createHash('sha256').update(value.prompt).digest('hex'));assert(value.prompt.includes('Executor unavailable / no execution requested'));assert(value.mcp.includes('[mcp_servers.kaneo]'));assert(!value.mcp.includes('github_gateway'));assert.equal(fs.readFileSync(f.paths.home+'/.gitconfig','utf8'),fs.readFileSync(f.paths.credentials+'/gitconfig','utf8'));}
 });
 test('launcher crash leaves lock held by live descendant until its termination',async t=>{
  const f=fixture(t),pidfile=f.root+'/pid';const module=fileURLToPath(new URL('./host-operator-entrypoint.mjs',import.meta.url));

@@ -71,6 +71,7 @@ docker run --rm \
 
 common_args=(
   --rm
+  --network none
   --read-only
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001
   --tmpfs /home/agent:rw,nosuid,nodev,size=128m,uid=10001,gid=10001
@@ -103,6 +104,10 @@ docker run "${common_args[@]}" \
     test -n "${BUZZ_PRIVATE_KEY}"
     test -n "${CLAUDE_CODE_OAUTH_TOKEN}"
     test -r "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
+    expected_prompt="$(printf '\''<common-instructions>\n'\''; cat /run/agent/prompts/COMMON.md; printf '\''\n</common-instructions>\n\n<role-instructions role="%s">\n'\'' "${AGENT_ROLE}"; cat "${AGENT_ROLE_PROMPT}"; printf '\''\n</role-instructions>\n'\'')"
+    test "$(cat "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" = "${expected_prompt}"
+    test "$(grep -c '\''^## Compact recording$'\'' "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" -eq 1
+    sha256sum "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
     grep -q "Dispatcher and planner" "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
     test -r "${XDG_CONFIG_HOME}/kaneo-mcp/credentials.json"
     test -n "${GITHUB_GATEWAY_AGENT_TOKEN}"
@@ -126,6 +131,11 @@ docker run "${common_args[@]}" \
   --env GITHUB_GATEWAY_MCP_URL=http://github-gateway.example.test:8787/mcp \
   "${claude_image}" \
   bash -euc '
+    test -r "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
+    expected_prompt="$(printf '\''<common-instructions>\n'\''; cat /run/agent/prompts/COMMON.md; printf '\''\n</common-instructions>\n\n<role-instructions role="%s">\n'\'' "${AGENT_ROLE}"; cat "${AGENT_ROLE_PROMPT}"; printf '\''\n</role-instructions>\n'\'')"
+    test "$(cat "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" = "${expected_prompt}"
+    test "$(grep -c '\''^## Compact recording$'\'' "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" -eq 1
+    sha256sum "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
     test "$(git config --global user.name)" = "Fixture Reviewer"
     test "$(git config --global user.email)" = "reviewer@agents.example.test"
     test "$(git config --global user.useConfigOnly)" = true
@@ -164,6 +174,10 @@ docker run "${common_args[@]}" \
     test -n "${BUZZ_PRIVATE_KEY}"
     test -r "${CODEX_HOME}/auth.json"
     test -r "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
+    expected_prompt="$(printf '\''<common-instructions>\n'\''; cat /run/agent/prompts/COMMON.md; printf '\''\n</common-instructions>\n\n<role-instructions role="%s">\n'\'' "${AGENT_ROLE}"; cat "${AGENT_ROLE_PROMPT}"; printf '\''\n</role-instructions>\n'\'')"
+    test "$(cat "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" = "${expected_prompt}"
+    test "$(grep -c '\''^## Compact recording$'\'' "${BUZZ_ACP_SYSTEM_PROMPT_FILE}")" -eq 1
+    sha256sum "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
     grep -q "Developer" "${BUZZ_ACP_SYSTEM_PROMPT_FILE}"
     test -r "${XDG_CONFIG_HOME}/kaneo-mcp/credentials.json"
     test -n "${GITHUB_GATEWAY_AGENT_TOKEN}"

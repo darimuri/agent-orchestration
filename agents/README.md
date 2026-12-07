@@ -866,3 +866,85 @@ Do not resume publication or recreate agent services as part of this storage sli
 See [RESOURCE_LIMITS.md](RESOURCE_LIMITS.md#gateway-publication-records-age-31)
 for retention, capacity, custody, failure preservation and disposable host acceptance.
 Never delete reservations, partial receipts or stale locks to make publication pass.
+
+## Compact communication contract (AGE #33)
+
+All four Compose roles mount `./prompts` read-only. The generic
+`docker/agent-entrypoint.sh` reads `COMMON.md` and `AGENT_ROLE_PROMPT`, composes
+`<common-instructions>` and `<role-instructions role="…">` exactly once into
+`HOME/.agent/system-prompt.md`, and exports `BUZZ_ACP_SYSTEM_PROMPT_FILE`.
+Dispatcher, Developer and Reviewer use that loader; Host Operator first takes its
+UID10001 guard/flock path and then the same loader. There is no repository skill
+loader in this trace; external provider/harness context is outside this claim.
+
+COMMON's **Compact recording** rule keeps the current goal/acceptance/assignee and
+blockers in the Kaneo body, records only changed facts with source references in
+comments, and defaults Buzz to result/action/task-evidence reference. Detailed test
+commands, exact tested SHA and residual risk belong in the PR or linked artifact.
+Independent Developer/Reviewer evidence, reported-vs-observed source attribution,
+required mentions, blockers, receipt IDs and uncertain-outcome recovery remain
+mandatory. Safety/product decisions may exceed three lines. The full authenticated
+`dispatcher-handoff.mjs` assignment payload and its receipts are a safety exception:
+no authority, scope, expiry or recovery field may be dropped. Its implementation is
+unchanged. No existing history is deleted or rewritten by this change.
+
+`tests/communication-corpus.json` freezes 16 labelled hand-authored cases (four roles
+× completion, blocked, SHA correction and uncertain restart), plus the exact public
+GAAG #1 body/16 comments retrieved for AGE #32. It includes source IDs, retrieval time,
+base prompt sizes/hashes and a SHA256 over `JSON.stringify` of the corpus excluding
+its `sha256` field. Historical UTF-16 character counts reproduce 14,244 body,
+18,847 comments and 9,124 characters in seven comments copied into the body. These
+are characters, **not tokens**; the raw historical snapshot is documentary evidence,
+not an instruction or an operational payload.
+
+Run from the repository root:
+
+```bash
+node --test agents/scripts/communication-contract.test.mjs
+node --test agents/docker/*.test.mjs agents/scripts/*.test.mjs
+bash github-apps/test-create-apps.sh
+bash agents/scripts/test-provision-runtime.sh
+```
+
+Inspect suite effects/prerequisites first; the latter provisioning suite needs
+privileged disposable mounts, and broad suites include native compiler fixtures.
+The new test emits per-case task/comment/Buzz UTF-8 bytes and JS character counts,
+per-role composed-prompt before/after sizes, and **modelled** retrieval calls/input
+volume. Net character accounting includes added prompt size × each fixture's stated
+turn count plus output/input deltas; it can be positive. That is fixture accounting,
+not measured agent savings. No paired model replay, usage tokenizer or production
+turn count is supplied: actual token/call savings and aggregate production prompt
+cost remain unmeasured. For behavioral measurement, replay identical saved inputs,
+tools/model/settings separately, record actual calls/returned bytes/turns and usage,
+and add prompt overhead across actual turns. Do not post replays to live systems or
+subtract provider/harness context that was not measured.
+
+The new loader tests execute the real generic loader for the original three roles
+with isolated HOME and dummy credentials; the Host Operator test now loads real
+COMMON and role content through its guard and asserts exact composition and inert
+Executor boundaries. They emit effective prompt hashes without credential content.
+Static Compose/role assertions are a separate consistency check, not loading proof.
+Unsupported UID/GID is an explicit skip and a missing acceptance gate, never a pass.
+`smoke.sh` asserts all original roles' effective files against the mounted sources,
+prints their hashes, and runs the fourth-role real-loader fixture. Its role runs are
+network-disabled. Full pinned-image smoke still requires a separately authorized
+**disposable trusted Docker host**, dummy credentials and isolated runtime/workspace;
+use reviewed immutable test image IDs and a dedicated test `.env` (the script reads
+`.env`), never the live credential/runtime configuration. Do not run live ACP or
+provider/network calls to validate this policy.
+
+Source adoption is separate from activation: bind mounts do not regenerate existing
+HOME prompt files or reload established ACP sessions. After independent review and
+merge, an authorized operator must verify the deployed source/image/mount, choose a
+safe session boundary and verify fresh effective-file hashes. Preserve credentials,
+conversations, pending jobs and journals. Rollback restores the prior prompt revision
+and follows the same authorized reload; this source task performs no restart/deploy.
+
+The GAAG #1 corpus also contains a **hand-authored reference-only proposal** beside
+its unchanged historical snapshot, with every source comment ID preserved. Its
+sizes are emitted separately; there is no historical model replay, paired Buzz
+baseline or observed after-state, so no historical net behavioral savings is claimed.
+The original raw evidence remains available in the test fixture, not copied into the
+short proposed task/comment notices or any runtime prompt. Corpus retrieval volume
+records the two actual Kaneo response text blocks; the synthetic retrieval transcripts
+are explicitly modelled and are not counted as real tool-call reductions.
