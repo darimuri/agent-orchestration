@@ -268,8 +268,10 @@ const comdatMain=`#include <cstdio>
 #include <cstring>
 #include <climits>
 extern const int* left(); extern const int* right(); extern const int* leftLocal(); extern const int* rightLocal();
+// Keep allocation bounds out of the store so nonrecovering UBSan does not preempt ASan.
+__attribute__((noinline)) void asanStore(volatile int* p,int index){p[index]=1;}
 int main(int argc,char** argv){
- if(argc==2 && std::strcmp(argv[1],"asan")==0){volatile int* p=new int[1];p[argc+8]=1;delete[] p;return 0;}
+ if(argc==2 && std::strcmp(argv[1],"asan")==0){volatile int* p=new int[1];asanStore(p,argc+8);delete[] p;return 0;}
  if(argc==2 && std::strcmp(argv[1],"ubsan")==0){volatile int n=INT_MAX;std::printf("%d\\n",n+argc);return 0;}
  const int* a=left();const int* b=right();int sum=0;for(int i=0;i<4;i++)sum+=a[i];
  if(a!=b || sum!=26 || leftLocal()!=rightLocal() || leftLocal()[3]!=11){return 2;}std::puts("COMDAT_CLEAN");return 0;
