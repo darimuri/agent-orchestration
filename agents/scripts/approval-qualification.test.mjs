@@ -231,6 +231,15 @@ test('diagnostic controls reject sanitizer silence, clean findings, unexpected e
   for(const [label,r] of [['asan',diagnosticResult()],['ubsan',diagnosticResult()],['asan',diagnosticResult(2,'','ERROR: AddressSanitizer: heap-buffer-overflow')],['clean',diagnosticResult(0,'COMDAT_CLEAN','LeakSanitizer finding')],['clean',diagnosticResult(3)],['clean',diagnosticResult(0,'wrong')]])assert.throws(()=>d.diagnosticOutcome(label,r));
   for(const extra of [{signal:'SIGKILL'},{error:'ENOENT'},{timedOut:true},{bounded:true}])assert.throws(()=>d.diagnosticOutcome('clean',{...diagnosticResult(0,'COMDAT_CLEAN'),...extra}),/terminated/);
 });
+test('ASan stimulus hides allocation bounds while preserving distinct combined sanitizer controls',()=>{
+  const d=diagnosticFunctions();
+  assert.match(d.comdatMain,/__attribute__\(\(noinline\)\) void asanStore\(volatile int\* p,int index\)\{p\[index\]=1;\}/);
+  assert.match(d.comdatMain,/volatile int\* p=new int\[1\];asanStore\(p,argc\+8\);delete\[\] p/);
+  assert.match(d.comdatMain,/volatile int n=INT_MAX;.*n\+argc/);
+  assert(Array.from(d.diagnosticFlags).includes('-fsanitize=address,undefined'));
+  assert(Array.from(d.diagnosticFlags).includes('-fno-sanitize-recover=all'));
+  assert.throws(()=>d.diagnosticOutcome('asan',diagnosticResult(1,'','runtime error: signed integer overflow')),/expected ASan fault/);
+});
 test('diagnostic identity rejects compiler/version/architecture and sanitizer path or digest mismatches',()=>{
   const d=diagnosticFunctions({fs:{...fs,realpathSync:p=>p}}),runtime={path:'/fixed/libasan.so',sha256:'a'.repeat(64)},base={cc1plus:{path:'/fixed/cc1plus',sha256:'c'.repeat(64)},collect2:{path:'/fixed/collect2',sha256:'d'.repeat(64)},version:'13.3.0',machine:'x86_64-linux-gnu','libasan.so':runtime,'libubsan.so':{...runtime,path:'/fixed/libubsan.so'},'libstdc++.so':{...runtime,path:'/fixed/libstdc++.so'},'libgcc_s.so.1':{...runtime,path:'/fixed/libgcc_s.so.1'}};
   d.diagnosticFamily({gccVersion:'13.3.0',platform:'linux/amd64'},[base,base]);
