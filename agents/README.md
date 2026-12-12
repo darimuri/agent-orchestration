@@ -948,3 +948,109 @@ The original raw evidence remains available in the test fixture, not copied into
 short proposed task/comment notices or any runtime prompt. Corpus retrieval volume
 records the two actual Kaneo response text blocks; the synthetic retrieval transcripts
 are explicitly modelled and are not counted as real tool-call reductions.
+
+## Bounded command capture (AGE #60, local source only)
+
+`node agents/scripts/bounded-command-capture.mjs --profile <absolute-approved-json> --command <id> --output <absolute-new-bundle>`
+accepts exactly these three flags once each. This primitive grants no execution
+permission: authority/grant/execution remain `NOT_ESTABLISHED`/`null`/`DISABLED`.
+There is no installed profile, service wiring, Docker integration or live-capture
+approval. Each real invocation requires separate finite owner authorization.
+
+The externally approved, nonsecret UTF-8 JSON profile is <=16384 bytes, depth <=6,
+with no BOM, duplicate/unknown keys or trailing data. Its exact keys are
+`schema` (`bounded-command-capture-profile/v1`), `profileId`, `commands` (1..16).
+Profile/command IDs use ASCII `[A-Za-z0-9._:-]`, length 1..128; command IDs are unique.
+Each command has exactly `id`, `executable`, `executableSha256`, `argv`, `environment`,
+`cwd`, `timeoutMs`, `stdoutLimitBytes`, `processModel`. Executable/cwd are normalized
+absolute paths <=1024 UTF-8 bytes without traversal/NUL; SHA256 is 64 lowercase hex.
+Argv has 0..32 literal strings, each <=2048 bytes, total <=8192. Environment has
+0..16 exact `{name,value}` entries, unique names `[A-Z_][A-Z0-9_]{0,63}`, values
+<=1024 bytes, name+value total <=4096. Strings reject NUL and unpaired surrogates.
+`LD_*`, `DYLD_*`, `NODE_OPTIONS`, `NODE_PATH` are rejected. Other interpreter,
+configuration and loader behavior remains the approving operator's responsibility.
+Limits: timeout integer 1..10000 milliseconds; stdout cap integer 0..65536 bytes;
+process model exactly `trusted-no-detached-descendants/v1`. No shell, PATH search,
+environment inheritance, interpolation, plugins or caller command/limit overrides.
+Stdin/stderr are discarded; raw paths/argv/environment/errors are never printed.
+Only nonsecret profiles may be hashed: their SHA256 appears in evidence.
+
+Linux/nonroot only. Explicit input ancestry must be stable, root/current-user owned,
+not group/other writable, and free of symlinks. Root-owned sticky `/tmp` is allowed
+only as the ancestor of private owner-controlled disposable directories. Profiles
+and executables are no-follow regular single-link files; executable hashing streams
+at most 128MiB with a 64KiB buffer. Ownership/mode checks and hashing do not prevent
+hostile same-user/root replacement. Immutable executable/dependencies, trusted cwd,
+filesystem and stable ancestry are external preconditions, not established here.
+No repair, recursive host inspection, privilege/native fallback or storage qualification.
+
+The new output directory is exclusively reserved (0700); leaves are exclusive,
+no-follow 0600 files. Existing targets reject; failed attempts remain private and
+bounded, without overwrite, automatic deletion, retry or resume. Retained stdout is
+at most cap+1 bytes (overflow sentinel), with separate OS/stream chunk overhead;
+this is not a total-RSS bound. Only complete exit-zero, closed child/finished pipe,
+nonoverflow/nonlate output is persisted. A private process group is killed on
+observed timeout/overflow; trusted commands must not escape/detach descendants.
+This is software deadline enforcement across child, sink and finalization, not a
+hard realtime watchdog under event-loop stalls or blocked filesystem/kernel calls.
+
+Bundle files (at most five / 75264 bytes): `stdout.bin` <=65536, `manifest.json`
+<=8192, `checksums.sha256` <=1024, `.complete.pending` and `COMPLETE` each <=256.
+The manifest's closed keys are `schema` (`bounded-command-capture-result/v1`),
+`profileDigest`, `commandId`, `status`, `child`, `sink`, `finalization`, `flags`,
+`stdout`, `authority`, `grant`, `execution`. Child is exactly
+`{exitCode,signalCategory,spawnFailed,closeObserved}`: exit 0..255 or null; signal
+NONE/TERMINATED/OTHER/UNKNOWN or null; booleans record independent observations.
+Flags are `{timeout,overflow}` booleans. Stdout is `{byteCount,digest,retained}`:
+0..65536, SHA256 or null, boolean. Sink is NOT_STARTED/COMPLETE/FAILED/UNKNOWN;
+manifest finalization is NOT_STARTED/PREPARED. Unknown evidence never means success.
+Overall precedence: PROFILE_REJECTED, PRECONDITION_REJECTED, SPAWN_FAILED, TIMEOUT,
+STDOUT_LIMIT, CHILD_FAILED, SINK_FAILED, FINALIZATION_FAILED, UNKNOWN_OUTCOME, SUCCESS.
+Precondition rejections need no bundle. Independent flags/facts survive failures.
+
+Checksums cover exact stdout and manifest bytes. The marker contains the fixed
+`bounded-command-capture-complete/v1` line and checksum-file SHA256. Data and
+metadata are written/synced/closed before the pending marker is atomically linked
+without overwrite to COMPLETE, then output and parent directories synced/closed.
+The pending/COMPLETE pair must share one inode with exactly two links; no other
+aliases/extras are allowed. There is no simultaneous multifile visibility promise.
+Manifest SUCCESS means a prepared candidate; COMPLETE only permits observation.
+`validateBundle(dir)` is read-only: `valid` means structural/hash/source validity,
+with `accepted:false`, `commitment:OBSERVED_ONLY`, `durability:UNPROVED` and
+`terminalOutcome:UNKNOWN`. No bundle alone establishes timely/durable success.
+
+`capture()` returns independent result facts plus `terminalReceipt` (null on failure).
+Only after every required sync/close returns and a strict monotonic final check is
+before deadline can the positive receipt be constructed. Its closed schema is
+`bounded-command-capture-terminal/v1`, exact keys: `schema`, `invocationId`,
+`outputAssociation`, `profileDigest`, `commandId`, `manifestDigest`, `checksumsDigest`,
+`completeDigest`, `status`, `syncsCompleted`, `finalDeadlineCheck`, `authority`,
+`grant`, `execution`. It is <=2048 bytes; six identity/digest fields are 64 lowercase
+hex, command ID uses the profile grammar, status SUCCESS, syncsCompleted true,
+finalDeadlineCheck STRICTLY_BEFORE, and the authority triple stays disabled.
+Invocation ID is fresh random 32 bytes. Output association hashes the normalized
+output path plus reserved directory device/inode; paths are not exposed.
+The receipt is returned/printed, never written as a sixth bundle file.
+
+`matchTerminalReceipt(dir, bytes)` validates bounded closed receipt JSON and matches
+its graph/profile/command/output bindings to a newly validated bundle. Even a match
+returns `accepted:false, provenance:UNVERIFIED`: digests/random IDs cannot establish
+who emitted a receipt, freshness, or its association with a supervised invocation.
+Independent acceptance requires this evidence AND the trusted supervising caller's
+verification of the exact invocation/output and receipt provenance, plus normal
+successful CLI termination and complete unambiguous transport where applicable.
+Missing, negative, late, mismatched, copied/untrusted or uncertain evidence is NOT
+ACCEPTED. After-link timeout/sync/close failure or interruption can leave a valid
+observational graph but no positive terminal receipt. Never repair that graph.
+Required successful sync returns attest only the documented filesystem assumptions,
+not arbitrary storage or durable receipt availability. Exit/delivery are future
+events: a caller needing an exit/delivery deadline must independently check it.
+No supervisor, receipt persistence or new execution authority is implemented here.
+
+Synthetic regression and safe suite commands run from the repository root:
+`node --test agents/scripts/bounded-command-capture.test.mjs` and
+`node --test agents/docker/*.test.mjs agents/scripts/*.test.mjs` respectively.
+Review applicability first: existing host probes, native/DBus/socket tests, privileged
+provisioning and Docker build/smoke require separate resources/authorization; omitted
+checks must be reported, never relabeled as a full-suite pass. Do not install tooling
+or execute a live profile to obtain validation. Independent review remains required.
