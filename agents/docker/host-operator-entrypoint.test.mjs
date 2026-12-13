@@ -65,3 +65,67 @@ test('ext4 lost+found accepts only root-owned private recovery metadata',async()
 test('agent-owned lost+found impostor is preserved and denied; unrelated foreign HOME still denied',t=>{
  const f=fixture(t);fs.mkdirSync(f.paths.home+'/lost+found',{mode:0o700});if(identity.uid===0)fs.chownSync(f.paths.home+'/lost+found',10001,10001);assert.throws(()=>validateHostOperator(f));assert(fs.existsSync(f.paths.home+'/lost+found'));fs.rmdirSync(f.paths.home+'/lost+found');fs.mkdirSync(f.paths.home+'/foreign',{mode:0o700});assert.throws(()=>validateHostOperator(f));
 });
+
+// Metadata-only retained delivery admission, shared with selected host preflight.
+const journalName='.buzz-acp-reply-delivery-v1';
+const recordName='1'.repeat(64);
+function journal(f){const dir=path.join(f.paths.home,journalName);fs.mkdirSync(dir,{mode:0o700});return dir;}
+function record(dir,name=recordName,bytes=''){const file=path.join(dir,name);fs.writeFileSync(file,bytes,{mode:0o600});return file;}
+async function deliveryValidator(){return (await import('./host-operator-entrypoint.mjs')).validateReplyDeliveryDirectory;}
+test('delivery absent/empty/zero/partial/full records survive repeated admission unchanged',async t=>{
+ const f=fixture(t),validate=await deliveryValidator();assert(validate(f.paths.home,identity));
+ const dir=journal(f);assert(validateHostOperator(f));const files=[record(dir),record(dir,'2'.repeat(64),'opaque partial {'),record(dir,'3'.repeat(64),Buffer.alloc(262144,7))];
+ const before=files.map(p=>({bytes:fs.readFileSync(p),stat:fs.lstatSync(p)}));
+ for(let i=0;i<2;i++)assert(validateHostOperator(f));
+ files.forEach((p,i)=>{const st=fs.lstatSync(p);assert.deepEqual(fs.readFileSync(p),before[i].bytes);for(const k of ['ino','size','mtimeMs','ctimeMs','mode','nlink'])assert.equal(st[k],before[i].stat[k]);});
+});
+test('delivery accepts4096 entries, rejects4097 and oversized records without removal',async t=>{
+ const f=fixture(t),dir=journal(f),validate=await deliveryValidator();
+ for(let i=0;i<4096;i++)record(dir,i.toString(16).padStart(64,'0'));
+ assert(validate(f.paths.home,identity));record(dir,'f'.repeat(64));assert.throws(()=>validate(f.paths.home,identity));assert.equal(fs.readdirSync(dir).length,4097);
+ fs.unlinkSync(path.join(dir,'f'.repeat(64)));fs.truncateSync(path.join(dir,recordName.replaceAll('1','0')),262145);assert.throws(()=>validate(f.paths.home,identity));
+});
+test('delivery refuses names, directories, symlinks, hardlinks, FIFO and public/special modes',async t=>{
+ const f=fixture(t),dir=journal(f),validate=await deliveryValidator();
+ for(const name of ['record.json','.tmp','A'.repeat(64),'0'.repeat(63),'0'.repeat(65)]){const p=record(dir,name);assert.throws(()=>validate(f.paths.home,identity));fs.unlinkSync(p);}
+ const p=path.join(dir,recordName);fs.mkdirSync(p,{mode:0o700});assert.throws(()=>validate(f.paths.home,identity));fs.rmdirSync(p);
+ fs.symlinkSync(f.root+'/missing',p);assert.throws(()=>validate(f.paths.home,identity));fs.unlinkSync(p);
+ record(dir);fs.linkSync(p,f.root+'/hard');assert.throws(()=>validate(f.paths.home,identity));fs.unlinkSync(f.root+'/hard');
+ for(const mode of [0o644,0o700,0o1600,0o2600]){fs.chmodSync(p,mode);assert.throws(()=>validate(f.paths.home,identity));}fs.chmodSync(p,0o600);fs.unlinkSync(p);
+ const fifo=spawnSync('mkfifo',['-m','600',p]);assert.equal(fifo.status,0);assert.throws(()=>validate(f.paths.home,identity));fs.unlinkSync(p);
+ fs.chmodSync(dir,0o755);assert.throws(()=>validate(f.paths.home,identity));fs.chmodSync(dir,0o700);
+ fs.renameSync(dir,dir+'-moved');fs.symlinkSync(dir+'-moved',dir);assert.throws(()=>validate(f.paths.home,identity));assert(fs.existsSync(dir+'-moved'));
+});
+test('delivery refuses socket entries without opening their contents',async t=>{
+ const net=await import('node:net');const f=fixture(t),dir=journal(f),validate=await deliveryValidator(),server=net.createServer();
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(path.join(dir,recordName),resolve);});t.after(()=>new Promise(resolve=>server.close(resolve)));
+ assert.throws(()=>validate(f.paths.home,identity));
+});
+test('delivery metadata owner/GID/identity drift fails closed with opaque data retained',async t=>{
+ const f=fixture(t),dir=journal(f),p=record(dir,recordName,'opaque'),validate=await deliveryValidator(),original=fs.fstatSync;
+ for(const key of ['uid','gid','ino','dev']){
+  fs.fstatSync=function(fd,...args){const st=original.call(fs,fd,...args);if(st.isFile())Object.defineProperty(st,key,{value:st[key]+1});return st;};
+  try{assert.throws(()=>validate(f.paths.home,identity));}finally{fs.fstatSync=original;}
+ }
+ assert.equal(fs.readFileSync(p,'utf8'),'opaque');
+ fs.fstatSync=function(fd,...args){const st=original.call(fs,fd,...args);if(st.isDirectory()&&st.ino===fs.lstatSync(dir).ino)Object.defineProperty(st,'gid',{value:identity.gid+1});return st;};
+ try{assert.throws(()=>validate(f.paths.home,identity));}finally{fs.fstatSync=original;}
+});
+test('delivery directory replacement is denied and unrelated HOME entries remain denied',async t=>{
+ const f=fixture(t),dir=journal(f),validate=await deliveryValidator(),original=fs.opendirSync;
+ fs.opendirSync=function(...args){fs.renameSync(dir,dir+'-old');fs.mkdirSync(dir,{mode:0o700});return original.apply(fs,args);};
+ try{assert.throws(()=>validate(f.paths.home,identity));}finally{fs.opendirSync=original;}
+ fs.rmdirSync(dir);fs.renameSync(dir+'-old',dir);record(dir);fs.writeFileSync(f.paths.home+'/foreign','x',{mode:0o600});assert.throws(()=>validateHostOperator(f));assert(fs.existsSync(path.join(dir,recordName)));
+});
+test('selected preflight executes the same delivery validation and rejects the same bad records',async t=>{
+ if(identity.uid!==10001||identity.gid!==10001){t.skip('selected preflight production identity requires10001');return;}
+ const f=fixture(t),oldHome=f.paths.home,oldCredentials=f.paths.credentials;
+ fs.mkdirSync(f.root+'/state-storage');fs.mkdirSync(f.root+'/host-operator');
+ f.paths.home=f.root+'/state-storage/host-operator';f.paths.credentials=f.root+'/host-operator/credentials';fs.renameSync(oldHome,f.paths.home);fs.renameSync(oldCredentials,f.paths.credentials);
+ for(const key of Object.keys(f.env))if(typeof f.env[key]==='string'&&f.env[key].startsWith(oldHome))f.env[key]=f.env[key].replace(oldHome,f.paths.home);
+ const source=fileURLToPath(new URL('../',import.meta.url));const preflight=fs.readFileSync(source+'scripts/preflight.sh','utf8');const code=preflight.split("<<'HOST_PREFLIGHT'\n")[1].split('\nHOST_PREFLIGHT')[0];
+ const env={PATH:process.env.PATH,BUZZ_AGENT_OWNER_HEX:'a'.repeat(64),HOST_OPERATOR_EXISTING_BUZZ_PUBKEYS:['b','c','d'].map(c=>c.repeat(64)).join(','),HOST_OPERATOR_BUZZ_PUBKEY:'e'.repeat(64),HOST_OPERATOR_KANEO_USER_ID:'fixture',KANEO_API_URL:'https://kaneo.example.test',BUZZ_RELAY_URL:'wss://buzz.example.test'};
+ const run=()=>spawnSync(process.execPath,['--input-type=module','-',source,f.root],{input:code,env,encoding:'utf8'});
+ assert.equal(run().status,0);const dir=journal(f);record(dir);record(dir,'2'.repeat(64),'partial');assert(validateHostOperator(f));assert.equal(run().status,0);
+ const bad=record(dir,'unknown','sentinel');assert.throws(()=>validateHostOperator(f));assert.notEqual(run().status,0);assert.equal(fs.readFileSync(bad,'utf8'),'sentinel');
+});
