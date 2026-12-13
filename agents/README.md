@@ -1093,7 +1093,7 @@ Installation and live owner-message acceptance need separate owner authorization
 
 Owner install/update/rollback (separate approval required): pin the exact reviewed
 source bytes and SHA256, and the fixed owner destination
-`$HOME/.local/bin/buzz-agent-comms`; accept no caller-selected destination. Before
+`/home/dormael/.local/bin/buzz-agent-comms`; accept no caller-selected destination. Before
 any write, verify every ancestor is a real owner-controlled directory with safe
 permissions and no symlinks; verify source and any existing destination are regular,
 owner-owned, single-link files with the approved digest. Keep an exclusive private
@@ -1108,3 +1108,47 @@ drift, unsafe ancestry, failed fsync/verification or ambiguous replacement; pres
 evidence and request owner recovery. These are requirements, not an installer or
 proof of installation/activation; use a separately reviewed implementation that
 prevents path races and concurrent writers.
+
+The R1 stdlib installer source is `agents/scripts/install-buzz-agent-comms.py`
+(mode0644). After separate owner authorization, the non-root account `dormael`
+may invoke `python3 agents/scripts/install-buzz-agent-comms.py update` or
+`rollback`; these are the only accepted arguments. It never runs the helper or
+reads credentials, accepts no environment/CLI destination or source override,
+and pins old SHA256 `e25ce2e39cfa44582f941823d1c178d4cfa9d122223ef4450d615354dfb3272b`
+and adjacent tracked source SHA256
+`0d63279817877f05a2e2f04e7a64840a73c2c2d834744a1652d0c5479ba189cd`.
+The existing target must already be mode0700, owner-owned and single-link; this is
+an update, not a fresh installation or permission repair. Root is rejected.
+
+Linux `dir_fd`/`O_NOFOLLOW` handles check safe root/owner ancestry and anchor all
+writes. Fixed private `.buzz-agent-comms-install-r1` below the destination parent
+holds the persistent mode0700 `lock`, `backup`, exclusive stage, intent and completion
+receipt. Nonblocking `flock` serializes cooperating installers. Files and directories
+are fsynced before proceeding; identity, owner, link count, mode, digest and ancestry
+are rechecked before same-filesystem atomic replacement and after readback. Rollback
+requires the completed transaction's exact target identity and private backup digest/
+identity, stages a separate copy and retains the original backup and receipts.
+
+Any unexpected residue fails closed. An incomplete persisted intent, ambiguous rename,
+post-intent failure, or interrupted rollback reports `OUTCOME_UNKNOWN` (exit3);
+other rejection exits2. There is no automatic cleanup or retry. Even a crash before
+intent persistence can leave rejected residue. Preserve the transaction directory and
+request owner reconciliation; do not delete markers to retry. A completed R1 rollback
+also blocks subsequent transactions. Power-loss durability depends on local Linux
+filesystem fsync/rename guarantees; hostile same-UID/root writers can ignore advisory
+locks or mutate checked objects and are outside this protection. This is not full
+UID/trust-domain hardening or a general installer. No installation has occurred.
+
+Run disposable, credential/network-free installer checks with
+`BUZZ_INSTALLER_TEST_SCRATCH=/absolute/trusted/scratch python3 -B agents/scripts/install-buzz-agent-comms.test.py`, plus the helper's Node
+tests for routing regression. Internal function arguments are test seams, not an
+approved alternate-path API. Live owner installation and power-loss tests remain
+separate acceptance work.
+
+Installer tests require an explicitly supplied existing writable mode0700 directory,
+owned by the test UID, outside the source checkout, with safe no-follow ancestry.
+Missing/unsafe scratch fails tests rather than skipping bodies. The source checkout
+may be read-only; fixtures are created only in that scratch. Production ancestry
+checks are unchanged. UNKNOWN covers post-intent ExitStack cleanup and terminal
+receipt write/explicit flush failures for update and rollback. A printed receipt
+prefix is insufficient evidence when exit3/OUTCOME_UNKNOWN follows; no retry occurs.
