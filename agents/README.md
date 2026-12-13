@@ -1054,3 +1054,57 @@ Review applicability first: existing host probes, native/DBus/socket tests, priv
 provisioning and Docker build/smoke require separate resources/authorization; omitted
 checks must be reported, never relabeled as a full-suite pass. Do not install tooling
 or execute a live profile to obtain validation. Independent review remains required.
+
+## Owner Buzz communication helper (AGE #12)
+
+`agents/scripts/buzz-agent-comms.sh` vendors the reviewed owner-installed helper
+(input SHA256 `e25ce2e39cfa44582f941823d1c178d4cfa9d122223ef4450d615354dfb3272b`).
+It preserves `send`, `reply`, `get`, `thread`, `search`, help, default limits,
+owner-file authentication, stdin (`-`) and direct Buzz CLI receipts/exit status.
+The exact target names are `dispatcher-planner`, `developer-a`, `reviewer-a` and
+`host-operator`; each maps to a literal approved public key. Host Operator is pinned
+to `d7b77df95ee4c3b068a67f01136ed689aad039afd33fc7aed5045708648b68a2`.
+No caller target key, channel, relay, executable path or shell CLI option is added.
+
+The owner-only host helper expects the existing Buzz executable below
+`$HOME/.local/libexec/darimuri-agent-orchestration/buzz`. Existing trusted environment
+settings `BUZZ_OWNER_KEY_FILE`, `BUZZ_RELAY_URL` and `BUZZ_AGENT_CHANNEL_ID` retain
+installed behavior; they are owner configuration, not untrusted message options.
+The owner key must be a readable mode-0600 file containing 64 lowercase hex digits
+(with optional CR/LF); it is passed through the child's environment, never argv or
+helper output. Do not use shell tracing or expose this environment. Child output
+and diagnostics remain the Buzz CLI's responsibility; the helper does not redact
+arbitrary child output or fabricate delivery evidence.
+
+For multiline messages, pipe actual newline bytes into `send <target> -` or
+`reply <target> <64-lowercase-hex-root-event-id> -`. Empty/literal messages and stdin
+are passed unchanged. Replies use only the supplied valid root event ID. `get` and
+`thread` retain the configured channel; `search` retains its original CLI scope.
+The tests use a disposable HOME, synthetic key and mock executable, never a relay
+or owner credentials: `node --test agents/scripts/buzz-agent-comms.test.mjs`.
+The tracked source is mode0644: invoke it before installation with
+`bash agents/scripts/buzz-agent-comms.sh <command> ...`. Tests exercise that source
+and a byte-identical disposable mode0700 fixture through direct execution.
+Check shell syntax with `bash -n agents/scripts/buzz-agent-comms.sh`.
+
+This source change does not install/replace the owner helper, register/start Host
+Operator, change its owner-only policy, grant host access or activate an Executor.
+Installation and live owner-message acceptance need separate owner authorization.
+
+Owner install/update/rollback (separate approval required): pin the exact reviewed
+source bytes and SHA256, and the fixed owner destination
+`$HOME/.local/bin/buzz-agent-comms`; accept no caller-selected destination. Before
+any write, verify every ancestor is a real owner-controlled directory with safe
+permissions and no symlinks; verify source and any existing destination are regular,
+owner-owned, single-link files with the approved digest. Keep an exclusive private
+backup of existing reviewed bytes, mode0700, recording its digest before update.
+Stage exact bytes exclusively on the destination filesystem under an owner-private
+directory, set0700, verify owner/single-link/type/mode/digest, and fsync the staged
+file. Recheck ancestry and destination identity immediately before atomic rename;
+fsync the parent directory and verify final0700, owner, single-link and digest.
+Rollback uses the same checks/staging/atomic replacement with the approved backup
+digest, never an unchecked copy. Stop on symlink, hardlink, owner, digest or staging
+drift, unsafe ancestry, failed fsync/verification or ambiguous replacement; preserve
+evidence and request owner recovery. These are requirements, not an installer or
+proof of installation/activation; use a separately reviewed implementation that
+prevents path races and concurrent writers.
