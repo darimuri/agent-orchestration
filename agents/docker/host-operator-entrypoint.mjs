@@ -35,6 +35,47 @@ export function validateRecoveryDirectory(stat) {
   if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid!==0 || stat.gid!==0 ||
       (stat.mode&0o7777)!==0o700 || stat.nlink!==2) deny();
 }
+// Durable reply records are opaque replay barriers, including zero/partial writes.
+// Inspect metadata only; never create, parse, repair, delete or replay records.
+export function validateReplyDeliveryDirectory(home, identity = owner) {
+  if (process.platform !== 'linux') deny();
+  const name='.buzz-acp-reply-delivery-v1', file=path.join(home,name);
+  directory(home,identity);
+  if (!exists(file)) return true;
+  const same=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.uid===b.uid&&a.gid===b.gid&&
+    a.mode===b.mode&&a.nlink===b.nlink&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
+  const privateDir=s=>s.isDirectory()&&s.uid===identity.uid&&s.gid===identity.gid&&(s.mode&0o7777)===0o700;
+  let homeFd,dirFd,entries;
+  try {
+    homeFd=fs.openSync(home,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);
+    const heldHome=fs.fstatSync(homeFd);
+    if (!privateDir(heldHome)||!same(heldHome,fs.lstatSync(home))) deny();
+    const anchoredHome=`/proc/self/fd/${homeFd}`, anchoredDir=anchoredHome+'/'+name;
+    dirFd=fs.openSync(anchoredDir,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);
+    const heldDir=fs.fstatSync(dirFd);
+    if (!privateDir(heldDir)||heldDir.dev!==heldHome.dev||!same(heldDir,fs.lstatSync(anchoredDir))) deny();
+    entries=fs.opendirSync(`/proc/self/fd/${dirFd}`,{bufferSize:1});
+    let count=0,entry;
+    while ((entry=entries.readSync())!==null) {
+      if (++count>4096||!/^[a-f0-9]{64}$/.test(entry.name)) deny();
+      const leaf=`/proc/self/fd/${dirFd}/${entry.name}`;
+      // Linux O_PATH opens even special entries without reading or activating them.
+      const fd=fs.openSync(leaf,0x200000|fs.constants.O_NOFOLLOW|fs.constants.O_CLOEXEC);
+      try {
+        const st=fs.fstatSync(fd);
+        if (!st.isFile()||st.uid!==identity.uid||st.gid!==identity.gid||st.dev!==heldDir.dev||
+            (st.mode&0o7777)!==0o600||st.nlink!==1||st.size>262144||!same(st,fs.lstatSync(leaf))) deny();
+      } finally { fs.closeSync(fd); }
+    }
+    if (!same(heldDir,fs.fstatSync(dirFd))||!same(heldDir,fs.lstatSync(anchoredDir))||
+        !same(heldHome,fs.fstatSync(homeFd))||!same(heldHome,fs.lstatSync(home))) deny();
+    return true;
+  } finally {
+    try { if(entries)entries.closeSync(); }
+    finally { try { if(dirFd!==undefined)fs.closeSync(dirFd); }
+      finally { if(homeFd!==undefined)fs.closeSync(homeFd); } }
+  }
+}
 // Dependency injection is a library-only fixture seam; CLI has no override flags or env.
 export function validateHostOperator({ env = process.env, paths = layout, identity = owner,
   uid = process.getuid(), gid = process.getgid(), statfs = fs.statfsSync, checkMounts = mounts } = {}) {
@@ -74,9 +115,10 @@ export function validateHostOperator({ env = process.env, paths = layout, identi
   // Reject configuration authority while allowing session/cache files on restart.
   const recovery=paths.home+'/lost+found';
   if (exists(recovery)) { safePath(recovery); validateRecoveryDirectory(fs.lstatSync(recovery)); }
-  const homeNames=['lost+found','.agent','.cache','.config','.codex','.local','.npm','.gitconfig'];
+  const homeNames=['.buzz-acp-reply-delivery-v1','lost+found','.agent','.cache','.config','.codex','.local','.npm','.gitconfig'];
   if (fs.readdirSync(paths.home).some(n=>!homeNames.includes(n))) deny();
   for (const dir of ['.agent','.cache','.config','.codex','.local','.npm']) if (exists(paths.home+'/'+dir)) directory(paths.home+'/'+dir,identity);
+  validateReplyDeliveryDirectory(paths.home,identity);
   const persisted=paths.home+'/.gitconfig'; if (exists(persisted) && privateFile(persisted,identity)!==git) deny();
   for (const [dir,allowedNames] of [['.agent',['system-prompt.md']],['.config',['kaneo-mcp']],['.local',['state']]]) {
     if (exists(paths.home+'/'+dir) && fs.readdirSync(paths.home+'/'+dir).some(n=>!allowedNames.includes(n))) deny();
