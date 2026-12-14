@@ -2807,3 +2807,41 @@ Expiry at that final boundary returns UNKNOWN; a thrown, invalid or backward clo
 also returns UNKNOWN. Any receipt already durably recorded remains reconciliation
 evidence: it is never deleted, cancelled or used to retry execution. Regression
 fixtures cover both terminal outcomes with post-record expiry and clock faults.
+
+## Offline byte-stream exchange boundary v1
+
+`createExecutorIpcExchange(contract, clock).exchange(rawOwnerEvent, locator, capability)`
+uses the existing trusted contract instance; composition must supply that actual instance
+and the same trusted nondecreasing millisecond clock/domain used by its intent deadline.
+A frozen ordinary capability exposes only `write(bytes)`, `end()`, `read(maxBytes)`,
+`close()` and `cancel()`. Methods may be asynchronous. There is no factory, endpoint,
+path/URL/UID option, socket, listener, discovery, wiring or execution. Capability and
+contract provenance cannot be established by duck typing: hostile in-process trusted
+callbacks are outside this boundary. No frame field establishes peer authentication.
+
+Each direction carries exactly one frame: four unsigned big-endian length bytes followed
+by exactly that many UTF8 JSON bytes. Request payload limit is16384, response8192;
+prefix bytes are additional. Length zero, overflow, truncation, invalid UTF8, trailing
+bytes and second frames fail closed. `write` returns the positive consumed count;
+short writes await backpressure before proceeding. `end` must affirm the request
+write-half closure with `true`. `read(maxBytes)` returns1..maxBytes bytes or `null`
+for verified EOF, not a temporary absence of data. After the complete response, a
+further read must prove EOF; `close()` must then affirm full closure with `true`.
+The supplied capability must truthfully implement these semantics, bounded reads and
+cancellation; this module cannot authenticate a dishonest capability or revoke its
+underlying resources. Lost response, half-close alone, error, cancel, close uncertainty,
+or any elapsed/faulted deadline returns UNKNOWN, without auto-resend. All write/read/
+end/close/final validation waits share the original intent deadline; no renewed timeout.
+Acceptance delegates to contract.accept only after framing and full-close proof. Even
+if acceptance persisted a receipt before returning UNKNOWN, it is retained unchanged.
+The transport never interprets needs_user, completed effects or resume authority.
+
+A shared in-process per-contract fence rejects reentry across wrappers; a module-wide
+fence permanently remembers up to4096 attempted intent IDs before first write. Capacity exhaustion fails
+closed. No release, cleanup, retry or recovery API exists. New wrappers and contract
+instances cannot resend a known intent; a new process/module loses this volatile fence. Cross-process/
+restart fencing, authenticated peer identity, durable dispatch reservation and truthful
+close/cancel proof remain **actual dispatch blockers**, requiring separate review and
+owner acceptance. Restart/lost-response UNKNOWN must be reconciled, never automatically
+resent. This source/test slice does not connect Host Operator or Executor and does not
+implement reporting, services, credentials or runtime changes.
