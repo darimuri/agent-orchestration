@@ -2729,3 +2729,81 @@ Do not replace it with a skip or infer Python syntax/behavior from JavaScript
 checks. The full repository suite includes native compiler/linker builds prohibited
 by this job; it is not executed here. Obtain mandatory Python replay and authorized
 full-suite evidence in a suitable environment before any readiness decision.
+
+## Offline Executor IPC contract v1 — no transport or live authority
+
+`host-operator-auth/executor-ipc-contract.mjs` exposes only
+`createExecutorIpcContract(trustedOptions).{prepare(rawOwnerEvent, locator),
+accept(responseFrame, requestFrame)}`. There is no CLI, socket, listener, transport,
+service, endpoint/UID discovery, executor connection, command execution or runtime
+activation. This is a source/test contract; frame construction is not dispatch or
+permission to retry a pending effect. The host alone supplies the existing
+`HostOperatorJournal`, pinned source/context, current-job provider, retained event
+resolver, independent completion resolver/authority and clock. Ordinary caller
+frames cannot supply any of these, or argv/path/env/socket/UID options.
+
+Admission reuses `verifyOwnerEvent` and `createAuthorizationAdapter`: signed owner,
+exact target/channel/root, request/task/job/repository/ref/SHA, registered descriptor,
+current membership/enabled/revocation facts and finite expiry. The existing admission
+must already have reserved the execution intent. `prepare` never calls journal.next
+or creates another ledger: it uses `inspectPendingExecution` with the exact locator
+`{intentId,intentDigest}`. Inspection can take the existing journal lock but never
+advances execution/reporting. Unconfirmed pending state returns UNKNOWN. Source,
+descriptor and request bindings remain the existing canonical digest definitions.
+
+Only `status.revision` is admitted, using the unchanged registry descriptor:
+`read_only`,5000ms,4096 output bytes,`userActionId:null`. Output enforcement still
+belongs to the future executor, not this codec. An authorization window must cover
+the entire intent deadline; insufficient coverage returns UNKNOWN. The request frame
+expiry is exactly that original deadline and cannot be renewed by a frame field.
+All caller data is bounded/detached before trusted callbacks; accessors, proxies,
+nonordinary objects, extra fields and argument counts fail closed.
+
+Wire frames are compact JSON **strings**, not byte streams or Buffers. Requests are
+at most16384 UTF8 bytes, responses8192; JSON must round-trip byte-for-byte through
+JSON.parse/JSON.stringify (no duplicate keys, alternate escapes or whitespace).
+Nested data is additionally limited to depth8,256 nodes and16384 string bytes.
+Malformed UTF8 delivery must be rejected by a future transport before conversion to
+strings. Version is exactly1. The closed request fields are:
+
+`{version,type:"host-operator.executor-request",request,identity,intent,intentDigest,expiresAt}`
+
+The closed response fields are:
+
+`{version,type:"host-operator.executor-response",intentId,intentDigest,requestHash,status,evidence}`
+
+Status is exactly `terminal`, `pending`, `timeout`, `cancelled`, `expired` or
+`unknown`. Nonterminal evidence must be null and returns UNKNOWN without proof
+resolution, record mutation or automatic retry. `needs_user`, generic `done`, caller
+success assertions and raw proof/receipt objects are rejected. `status.revision`
+has no registered user action; no generic acknowledgement grants resume authority.
+The existing non-consuming observation-resume API remains separate.
+
+Terminal evidence is only `{ref,digest}`. `accept` rechecks current signed admission,
+the same pending journal intent, and `createRevisionCompletionVerifier` independently
+resolves exact settled terminal evidence (no descendants, same request/descriptor/
+intent and bounded timing). The wire never supplies proof. Only verified success or
+failed evidence recorded through the existing journal produces that execution
+outcome. Unavailable/invalid proof, expiry, policy/clock faults or persistence doubt
+return UNKNOWN, without auto-retry or cleanup. Repeated acceptance after the receipt
+was already recorded conservatively returns UNKNOWN; it does not issue a report or
+new execution. Kaneo/Buzz report progression and native delivery receipts remain
+separate, and execution success is not delivery success.
+
+This initial contract reuses the completion verifier's configured v1 independent
+in-process proof path. It does not qualify an actual IPC peer, supervised v2 producer,
+settlement/resource enforcement or root custody; those require separately reviewed
+composition/pins and live acceptance. In-process malicious trusted callbacks are
+outside this boundary. Future IPC authentication must be independent of frame hashes.
+Tests use public BIP340 vectors, disposable journals and synthetic terminal authority;
+no actual host operation or transport occurs. Run
+`node --test agents/scripts/host-operator-executor-ipc-contract.test.mjs` alongside
+the existing admission/journal/completion suites. No deployment or live gate is met
+by these tests; preserve pending journals during source rollback/reconciliation.
+
+Before returning success/failed, the contract rechecks the nondecreasing trusted
+clock and original deadline **after** journal receipt verification/persistence/fsync.
+Expiry at that final boundary returns UNKNOWN; a thrown, invalid or backward clock
+also returns UNKNOWN. Any receipt already durably recorded remains reconciliation
+evidence: it is never deleted, cancelled or used to retry execution. Regression
+fixtures cover both terminal outcomes with post-record expiry and clock faults.
