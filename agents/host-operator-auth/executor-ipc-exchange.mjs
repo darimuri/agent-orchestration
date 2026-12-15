@@ -1,5 +1,6 @@
 // Offline exchange over an already supplied trusted capability; no endpoint or I/O factory.
 import { types } from 'node:util';
+import { reserveExecutorDispatch } from './executor-dispatch-fence.mjs';
 const fences=new WeakMap(),sent=new Set();
 const unknown=()=>Object.freeze({status:'UNKNOWN',code:'exchange_unconfirmed'});
 const deny=()=>{throw Error('executor_ipc_exchange_denied');};
@@ -9,8 +10,8 @@ function methods(value,names){
  if(keys.length!==names.length||names.some(k=>!Object.hasOwn(d,k)||typeof d[k].value!=='function')||keys.some(k=>!names.includes(k)))deny();
  return Object.fromEntries(names.map(k=>[k,d[k].value.bind(value)]));
 }
-export function createExecutorIpcExchange(contract,clock){
- if(arguments.length!==2||typeof clock!=='function')deny();
+export function createExecutorIpcExchange(contract,clock,dispatchFence){
+ if(arguments.length!==3||typeof clock!=='function')deny();
  const api=methods(contract,['prepare','accept']);
  // Contract provenance is a trusted composition responsibility, not a wire assertion.
  if(!fences.has(contract))fences.set(contract,{busy:false});
@@ -18,7 +19,7 @@ export function createExecutorIpcExchange(contract,clock){
  const now=()=>{const n=clock();if(!Number.isSafeInteger(n)||n<0||n<previous)deny();previous=n;return n;};
  return Object.freeze({async exchange(rawOwnerEvent,locator,capability){
   if(arguments.length!==3||fence.busy)return unknown();
-  fence.busy=true;let stream,started=false,deadline;
+  fence.busy=true;let stream,started=false,deadline,lease;
   const check=()=>{if(now()>=deadline)deny();};
   // Never grant a new operation timeout. Timers only bound waits by remaining intent time.
   const wait=async fn=>{
@@ -41,11 +42,20 @@ export function createExecutorIpcExchange(contract,clock){
    if(typeof id!=='string'||!id.length||sent.has(id)||sent.size>=4096)deny();
    stream=methods(capability,['write','end','read','close','cancel']);
    // Reserve before the first possibly-effectful callback; uncertainty permanently fences it.
-   sent.add(id);started=true;
+   sent.add(id);
+   lease=reserveExecutorDispatch(dispatchFence,prepared.frame);
    const prefix=Buffer.alloc(4);prefix.writeUInt32BE(payload.length);
    const request=Buffer.concat([prefix,payload]);
    for(let offset=0;offset<request.length;){
-    const count=await wait(()=>stream.write(Uint8Array.from(request.subarray(offset))));
+    const count=await wait(()=>{
+     if(offset===0){
+      // Fresh admission + held-store checks in the SAME turn as first callback.
+      const fresh=api.prepare(rawOwnerEvent,locator);
+      if(fresh.status!=='request'||fresh.frame!==prepared.frame)deny();
+      lease.revalidate();check();started=true;
+     }
+     return stream.write(Uint8Array.from(request.subarray(offset)));
+    });
     if(!Number.isSafeInteger(count)||count<1||count>request.length-offset)deny();offset+=count;
    }
    if(await wait(()=>stream.end())!==true)deny();
@@ -65,11 +75,12 @@ export function createExecutorIpcExchange(contract,clock){
    // EOF alone is only a read half-close. Require affirmative full closure before accept.
    if(await wait(()=>stream.close())!==true)deny();
    const response=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(body);
-   check();const result=api.accept(response,prepared.frame);check();return result;
+   lease.revalidate();check();const result=api.accept(response,prepared.frame);
+   lease.revalidate();check();return result;
   }catch{
    // No receipt mutation, resending or resume handling, even after accept persisted evidence.
    if(started&&stream){try{Promise.resolve(stream.cancel()).catch(()=>{});}catch{}}
    return unknown();
-  }finally{fence.busy=false;}
+  }finally{lease?.end();fence.busy=false;}
  }});
 }
