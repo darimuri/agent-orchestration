@@ -10,7 +10,9 @@ import { createAuthorizationAdapter } from '../host-operator-auth/authorization.
 import { createRevisionCompletionVerifier } from '../host-operator-auth/revision-completion.mjs';
 import { HostOperatorJournal } from './host-operator-journal.mjs';
 import { digest,descriptor } from './host-operator-protocol.mjs';
-import { createExecutorIpcExchange } from '../host-operator-auth/executor-ipc-exchange.mjs';
+import { createExecutorIpcExchange as buildExchange } from '../host-operator-auth/executor-ipc-exchange.mjs';
+import { createExecutorDispatchFence, reserveExecutorDispatch } from '../host-operator-auth/executor-dispatch-fence.mjs';
+import { spawnSync, spawn } from 'node:child_process';
 // Public BIP340 vector0, not a live key or policy authority.
 const key=Buffer.from('0'.repeat(63)+'3','hex'),ownerPubkey='f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9';
 const now=1800000000000,targetPubkey='e'.repeat(64),channelId='00000000-0000-0000-0000-000000000001',threadId='d'.repeat(64);
@@ -31,10 +33,20 @@ function fixture(t){
  function terminal(outcome='success',changes={}){const i=plan.intent;proof={version:1,type:'host-operator.revision-completion',authorityId,completionId:'completion',requestHash:digest(request),intentId:i.intentId,intentDigest:digest(i),descriptorDigest:i.descriptorDigest,startedAt:now,finishedAt:now,outcome,execution:{kind:'in_process_read_only',settled:true,descendants:0},resultDigest:'f'.repeat(64),summary:{passed:0,failed:0,skipped:0,exitCode:null,signal:null},...changes};}
  return {root,raw,request,plan,locator,options,contract,journal,response,terminal,time:x=>time=x,enable:x=>enabled=x,resolves:()=>resolves,disk:()=>fs.readFileSync(directory+'/state.json','utf8')};
 }
+const storeRoots=[],storeFor=new WeakMap(),generation='a'.repeat(64);
+function makeFence(directory,clock=()=>now,currentExecutor=()=>({executorId:'fixture-executor',policyGeneration:generation})){
+ return createExecutorDispatchFence({directory,executorId:'fixture-executor',policyGeneration:generation,currentExecutor,clock});
+}
+function createExecutorIpcExchange(contract,clock){
+ if(!storeFor.has(contract)){const directory=fs.mkdtempSync(path.join(os.tmpdir(),'dispatch-fence-'));fs.chmodSync(directory,0o700);storeRoots.push(directory);storeFor.set(contract,makeFence(directory,clock));}
+ return buildExchange(contract,clock,storeFor.get(contract));
+}
+test.after(()=>{for(const directory of storeRoots)fs.rmSync(directory,{recursive:true,force:true});});
 const frame=body=>{const b=Buffer.from(body),h=Buffer.alloc(4);h.writeUInt32BE(b.length);return Buffer.concat([h,b]);};
 let nextId=0;
 function fake({size=40,prepareStatus='request',accept=()=>({status:'success'}),deadline=now+5000,id='synthetic-'+(++nextId)}={}){
- const value={expiresAt:deadline,intent:{intentId:id},padding:'x'.repeat(size)};
+ const intent={intentId:id,step:'execution',deadline,requestHash:digest({}),descriptorDigest:digest({}),payload:{descriptor:{}}};
+ const value={version:1,type:'host-operator.executor-request',expiresAt:deadline,intent,intentDigest:digest(intent),request:{},padding:'x'.repeat(size)};
  return Object.freeze({prepare:()=>({status:prepareStatus,frame:JSON.stringify(value)}),accept});
 }
 function pipe(bytes,options={}){
@@ -55,7 +67,8 @@ test('golden one request/response, strict EOF then close then accept',async()=>{
 });
 test('every response split size and every short-write size round trips exactly once',async()=>{
  const response='{"text":"한글🙂"}';
- for(let chunk=1;chunk<=frame(response).length;chunk++)for(let short=1;short<=frame(fake({id:'split-probe'}).prepare().frame).length;short++){
+ const patterns=[...Array.from({length:frame(response).length},(_,n)=>({chunk:n+1,short:1})),...Array.from({length:frame(fake({id:'split-probe'}).prepare().frame).length},(_,n)=>({chunk:1,short:n+1}))];
+ for(const {chunk,short} of patterns){
   const c=fake(),p=pipe(frame(response),{chunk,short});assert.equal((await run(c,p)).status,'success');assert.deepEqual(p.sent(),frame(c.prepare().frame));assert.equal(p.counts().ends,1);
  }
 });
@@ -141,5 +154,149 @@ test('every two-part response boundary, including UTF8 and prefix boundaries',as
    if(offset===bytes.length)return null;const end=Math.min(offset+max,offset<split?split:bytes.length),part=bytes.subarray(offset,end);offset=end;return part;
   }});
   assert.equal((await createExecutorIpcExchange(fake(),()=>now).exchange('raw',{},cap)).status,'success');
+ }
+});
+function privateStore(t){const parent=fs.mkdtempSync(path.join(os.tmpdir(),'dispatch-test-'));fs.chmodSync(parent,0o700);const directory=parent+'/store';fs.mkdirSync(directory,{mode:0o700});t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));return {parent,directory};}
+const worker=`
+import fs from 'node:fs';
+import {createExecutorDispatchFence} from './agents/host-operator-auth/executor-dispatch-fence.mjs';
+import {createExecutorIpcExchange} from './agents/host-operator-auth/executor-ipc-exchange.mjs';
+const c=JSON.parse(process.argv[1]),clock=()=>c.now,peer=()=>({executorId:'fixture-executor',policyGeneration:'a'.repeat(64)});
+const fence=createExecutorDispatchFence({directory:c.directory,executorId:'fixture-executor',policyGeneration:'a'.repeat(64),currentExecutor:peer,clock});
+if(c.fault){const [method,number,kind]=c.fault,original=fs[method];let n=0;fs[method]=function(...args){if(++n===number){if(kind==='kill')process.kill(process.pid,'SIGKILL');throw Error('synthetic fault');}return original.apply(this,args);};}
+let writes=0,read=0;const body=Buffer.from('x'),framed=Buffer.from([0,0,0,1,120]);
+const cap=Object.freeze({write:async b=>{writes++;if(writes===1)fs.appendFileSync(c.parent+'/sends','send\\n');if(c.kill==='send')process.kill(process.pid,'SIGKILL');return b.length;},end:async()=>true,read:async max=>{if(c.kill==='response')process.kill(process.pid,'SIGKILL');if(read===framed.length)return null;const b=framed.subarray(read,read+max);read+=b.length;return b;},close:async()=>true,cancel:()=>true});
+const contract=Object.freeze({prepare:()=>({status:'request',frame:c.frame}),accept:()=>{if(c.kill==='accept')process.kill(process.pid,'SIGKILL');return {status:'UNKNOWN'};}});
+async function go(){const out=await createExecutorIpcExchange(contract,clock,fence).exchange('raw',{},cap);console.log(JSON.stringify({status:out.status,writes}));}
+if(c.wait){console.log('READY');process.stdin.once('data',()=>go());}else await go();
+`;
+function childArgs(directory,parent,frame,extra={}){return ['--input-type=module','-e',worker,JSON.stringify({directory,parent,frame,now,...extra})];}
+function runChild(directory,parent,frame,extra={}){return spawnSync(process.execPath,childArgs(directory,parent,frame,extra),{encoding:'utf8',timeout:10000});}
+test('two independent processes race: one reservation, at most one send, restart sends zero',async t=>{
+ const {directory,parent}=privateStore(t),frame=fake({id:'process-race'}).prepare().frame;
+ const children=[0,1].map(()=>spawn(process.execPath,childArgs(directory,parent,frame,{wait:true}),{stdio:['pipe','pipe','pipe']}));
+ const outputs=children.map(child=>{let output='',error='';return new Promise((resolve,reject)=>{child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>error+=b);child.on('error',reject);child.on('close',code=>resolve({code,output,error}));});});
+ await Promise.all(children.map(child=>new Promise(resolve=>{child.stdout.on('data',b=>{if(String(b).includes('READY'))resolve();});})));
+ children.forEach(child=>child.stdin.end('go'));const out=await Promise.all(outputs);out.forEach(r=>assert.equal(r.code,0,r.error));
+ const counts=out.map(r=>JSON.parse(r.output.trim().split('\n').at(-1)).writes);assert.deepEqual(counts.sort(),[0,1]);assert.equal(fs.readFileSync(parent+'/sends','utf8'),'send\n');
+ const before=fs.readdirSync(directory).map(name=>[name,fs.readFileSync(directory+'/'+name,'utf8')]);
+ const restarted=runChild(directory,parent,frame);assert.equal(restarted.status,0,restarted.stderr);assert.equal(JSON.parse(restarted.stdout).writes,0);assert.deepEqual(fs.readdirSync(directory).map(name=>[name,fs.readFileSync(directory+'/'+name,'utf8')]),before);
+});
+test('write/fsync/close failure and SIGKILL retain barrier; restart cannot retry',t=>{
+ for(const [method,n] of [['writeSync',1],['writeSync',2],['fsyncSync',1],['fsyncSync',6],['closeSync',1],['closeSync',11],['closeSync',15]])for(const kind of ['throw','kill']){
+  const {directory,parent}=privateStore(t),frame=fake({id:`fault-${method}-${n}-${kind}`}).prepare().frame;
+  const first=runChild(directory,parent,frame,{fault:[method,n,kind]});if(kind==='kill')assert.equal(first.signal,'SIGKILL');else assert.equal(first.status,0,first.stderr);
+  assert(fs.existsSync(directory+'/writer.unsettled'));assert(!fs.existsSync(parent+'/sends'));
+  const names=fs.readdirSync(directory),restart=runChild(directory,parent,frame);assert.equal(restart.status,0,restart.stderr);assert.equal(JSON.parse(restart.stdout).writes,0);assert.deepEqual(fs.readdirSync(directory),names);assert(!fs.existsSync(parent+'/sends'));
+ }
+});
+test('kills after first send, response and accept preserve UNSETTLED and never resend',t=>{
+ for(const kill of ['send','response','accept']){
+  const {directory,parent}=privateStore(t),frame=fake({id:'kill-'+kill}).prepare().frame;
+  const first=runChild(directory,parent,frame,{kill});assert.equal(first.signal,'SIGKILL');assert.equal(fs.readFileSync(parent+'/sends','utf8'),'send\n');
+  const restart=runChild(directory,parent,frame);assert.equal(restart.status,0,restart.stderr);assert.equal(JSON.parse(restart.stdout).writes,0);assert.equal(fs.readFileSync(parent+'/sends','utf8'),'send\n');
+ }
+});
+test('preexisting corruption, partial lock, hardlink, symlink and capacity block all I/O',async t=>{
+ for(const kind of ['partial','corrupt','hardlink','symlink','full','mode']){
+  const {directory,parent}=privateStore(t),target=directory+'/writer.unsettled';
+  if(kind==='full')for(let n=0;n<3;n++)fs.writeFileSync(directory+'/'+n,'x',{mode:0o600});
+  else if(kind==='symlink')fs.symlinkSync(parent+'/missing',target);
+  else{fs.writeFileSync(target,kind==='partial'?'':'corrupt',{mode:kind==='mode'?0o644:0o600});if(kind==='hardlink')fs.linkSync(target,parent+'/linked');}
+  const c=fake(),p=pipe(frame('x')),x=buildExchange(c,()=>now,makeFence(directory));assert.equal((await x.exchange('raw',{},p.capability)).status,'UNKNOWN');assert.equal(p.counts().writes,0);assert.equal(p.counts().cancels,0);
+ }
+});
+test('unsafe ancestry/leaf/symlink and synthetic wrong-owner metadata are rejected',t=>{
+ const {directory,parent}=privateStore(t);fs.chmodSync(directory,0o750);assert.throws(()=>makeFence(directory));fs.chmodSync(directory,0o700);
+ const alias=parent+'/alias';fs.symlinkSync(directory,alias);assert.throws(()=>makeFence(alias));
+ fs.chmodSync(parent,0o777);assert.throws(()=>makeFence(directory));fs.chmodSync(parent,0o700);
+ const original=fs.fstatSync;fs.fstatSync=function(...args){const s=original.apply(this,args);Object.defineProperty(s,'uid',{value:123456});return s;};try{assert.throws(()=>makeFence(directory));}finally{fs.fstatSync=original;}
+});
+test('replaced ancestor/root after bootstrap, epoch changes, fake approval and altered tuple deny send',async t=>{
+ for(const kind of ['inode','epoch','fake','tuple']){
+  const {directory,parent}=privateStore(t);let gen=generation;const fence=makeFence(directory,()=>now,()=>({executorId:'fixture-executor',policyGeneration:gen}));
+  let c=fake();if(kind==='inode'){fs.renameSync(directory,parent+'/old');fs.mkdirSync(directory,{mode:0o700});}if(kind==='epoch')gen='b'.repeat(64);
+  if(kind==='tuple'){const frame=JSON.parse(c.prepare().frame);frame.intentDigest='0'.repeat(64);c=Object.freeze({prepare:()=>({status:'request',frame:JSON.stringify(frame)}),accept:()=>({status:'success'})});}
+  const p=pipe(frame('x')),x=buildExchange(c,()=>now,kind==='fake'?Object.freeze({approved:true}):fence);assert.equal((await x.exchange('raw',{},p.capability)).status,'UNKNOWN');assert.equal(p.counts().writes,0);
+ }
+});
+test('post-reserve revocation and expiry create retained evidence but no transport callback',async t=>{
+ for(const kind of ['job','epoch','deadline','inode']){
+  const f=fixture(t),{directory,parent}=privateStore(t);let calls=0,time=now,gen=generation;
+  const fence=makeFence(directory,()=>time,()=>{calls++;if(calls===2){if(kind==='job')f.enable(false);if(kind==='epoch')gen='b'.repeat(64);if(kind==='deadline'){time=now+5000;f.time(time);}if(kind==='inode'){fs.renameSync(directory,parent+'/old');fs.mkdirSync(directory,{mode:0o700});}}return {executorId:'fixture-executor',policyGeneration:gen};});
+  const p=pipe(frame('x')),x=buildExchange(f.contract,()=>time,fence);assert.equal((await x.exchange(f.raw,f.locator,p.capability)).status,'UNKNOWN');assert.equal(p.counts().writes,0);assert.equal(p.counts().cancels,0);assert.equal(Object.values(JSON.parse(f.disk()).entries)[0].effects[0].receipt,null);
+  assert(fs.existsSync((kind==='inode'?parent+'/old':directory)+'/writer.unsettled'));
+ }
+});
+test('late pending write after timeout cannot release namespace for a new intent',async t=>{
+ const {directory}=privateStore(t),start=Date.now(),c=fake({deadline:start+100}),fence=makeFence(directory,()=>Date.now());let release,writes=0,late=0;
+ const p=pipe(frame('x')),cap=Object.freeze({...p.capability,write:bytes=>{writes++;return new Promise(resolve=>release=()=>{late++;resolve(bytes.length);});}});
+ const first=await buildExchange(c,()=>Date.now(),fence).exchange('raw',{},cap);assert.equal(first.status,'UNKNOWN');assert.equal(writes,1);release();await new Promise(resolve=>setImmediate(resolve));
+ const next=fake({deadline:Date.now()+1000}),q=pipe(frame('x'));assert.equal((await buildExchange(next,()=>Date.now(),makeFence(directory,()=>Date.now())).exchange('raw',{},q.capability)).status,'UNKNOWN');assert.equal(q.counts().writes,0);assert.equal(writes,1);assert.equal(late,1);
+});
+test('success and response/close/cancel uncertainty permanently block a DIFFERENT intent',async t=>{
+ for(const kind of ['success','write','response','close','cancel']){
+  const {directory}=privateStore(t),c=fake(),p=pipe(frame('x'),kind==='write'?{writeError:true}:kind==='response'?{readError:true}:kind==='close'?{closeError:true}:{});
+  const cap=kind==='cancel'?Object.freeze({...p.capability,read:async()=>{throw Error('cancelled');},cancel:async()=>{throw Error('cancel unconfirmed');}}):p.capability;
+  const first=await buildExchange(c,()=>now,makeFence(directory)).exchange('raw',{},cap);assert.equal(first.status,kind==='success'?'success':'UNKNOWN');
+  const before=fs.readdirSync(directory).map(n=>[n,fs.readFileSync(directory+'/'+n,'utf8')]),q=pipe(frame('x'));
+  assert.equal((await buildExchange(fake(),()=>now,makeFence(directory)).exchange('raw',{},q.capability)).status,'UNKNOWN');assert.equal(q.counts().writes,0);assert.deepEqual(fs.readdirSync(directory).map(n=>[n,fs.readFileSync(directory+'/'+n,'utf8')]),before);
+ }
+});
+test('durable record mode/hardlink replacement before first send is detected',async t=>{
+ for(const kind of ['mode','hardlink','corrupt']){
+  const {directory,parent}=privateStore(t),original=fake();let count=0;
+  const contract=Object.freeze({prepare(){const p=original.prepare();if(++count===2){const name=fs.readdirSync(directory).find(n=>n.endsWith('.json')),file=directory+'/'+name;if(kind==='mode')fs.chmodSync(file,0o644);if(kind==='hardlink')fs.linkSync(file,parent+'/link');if(kind==='corrupt')fs.writeFileSync(file,'x');}return p;},accept:original.accept});
+  const cap=pipe(frame('x'));assert.equal((await buildExchange(contract,()=>now,makeFence(directory)).exchange('raw',{},cap.capability)).status,'UNKNOWN');assert.equal(cap.counts().writes,0);assert.equal(cap.counts().cancels,0);assert(fs.existsSync(directory+'/writer.unsettled'));
+ }
+});
+test('sync-time clock faults/rollback/expiry preserve reserve and permit zero callbacks',async t=>{
+ for(const fault of [NaN,now-1,now+5000]){
+  const {directory}=privateStore(t);let time=now;
+  const fence=makeFence(directory,()=>time),p=pipe(frame('x')),original=fs.fsyncSync;
+  fs.fsyncSync=function(...args){const out=original.apply(this,args);time=fault;return out;};
+  try{assert.equal((await buildExchange(fake(),()=>time,fence).exchange('raw',{},p.capability)).status,'UNKNOWN');}finally{fs.fsyncSync=original;}
+  assert.equal(p.counts().writes,0);assert.equal(p.counts().cancels,0);assert(fs.existsSync(directory+'/writer.unsettled'));
+ }
+});
+test('Executor epoch change around accept returns UNKNOWN and retains any stored receipt',async t=>{
+ for(const phase of ['before','after']){
+  const f=fixture(t),{directory}=privateStore(t),request=f.contract.prepare(f.raw,f.locator);f.terminal();let checks=0;
+  const fence=makeFence(directory,()=>now,()=>({executorId:'fixture-executor',policyGeneration:++checks>=(phase==='before'?4:5)?'b'.repeat(64):generation}));
+  const p=pipe(frame(f.response(request.frame))),result=await buildExchange(f.contract,()=>now,fence).exchange(f.raw,f.locator,p.capability);
+  assert.equal(result.status,'UNKNOWN');assert(p.counts().writes>0);const disk=f.disk();
+  const receipt=Object.values(JSON.parse(disk).entries)[0].effects[0].receipt;assert.equal(receipt?.outcome??null,phase==='after'?'success':null);
+  const q=pipe(frame('x'));assert.equal((await buildExchange(fake(),()=>now,makeFence(directory)).exchange('raw',{},q.capability)).status,'UNKNOWN');assert.equal(q.counts().writes,0);assert.equal(f.disk(),disk);
+ }
+});
+test('unrelated ancestor sibling mkdir/rmdir do not invalidate reservation or lease',t=>{
+ for(const mutation of ['mkdir','rmdir']){
+  const {directory,parent}=privateStore(t),sibling=parent+'/sibling';
+  if(mutation==='rmdir')fs.mkdirSync(sibling,{mode:0o700});
+  const fence=makeFence(directory),before=fs.statSync(parent);
+  if(mutation==='mkdir')fs.mkdirSync(sibling,{mode:0o700});else fs.rmdirSync(sibling);
+  const after=fs.statSync(parent);assert.equal(after.ino,before.ino);assert.notEqual(after.nlink,before.nlink);
+  const lease=reserveExecutorDispatch(fence,fake().prepare().frame);
+  lease.revalidate();
+  if(mutation==='mkdir')fs.rmdirSync(sibling);else fs.mkdirSync(sibling,{mode:0o700});
+  lease.revalidate();lease.end();
+ }
+});
+test('sibling directory changes during receipt persistence preserve genuine success/failed',async t=>{
+ for(const outcome of ['success','failed'])for(const mutation of ['mkdir','rmdir']){
+  const f=fixture(t),{directory,parent}=privateStore(t),sibling=parent+'/sibling';f.terminal(outcome);
+  if(mutation==='rmdir')fs.mkdirSync(sibling,{mode:0o700});
+  const request=f.contract.prepare(f.raw,f.locator),fence=makeFence(directory),record=f.journal.record;
+  f.journal.record=function(...args){const r=record.apply(this,args);if(mutation==='mkdir')fs.mkdirSync(sibling,{mode:0o700});else fs.rmdirSync(sibling);return r;};
+  const p=pipe(frame(f.response(request.frame))),result=await buildExchange(f.contract,()=>now,fence).exchange(f.raw,f.locator,p.capability);
+  assert.equal(result.status,outcome);assert.equal(Object.values(JSON.parse(f.disk()).entries)[0].effects[0].receipt.outcome,outcome);
+ }
+});
+test('pinned directory mode and synthetic owner changes remain denied',async t=>{
+ for(const kind of ['mode','owner']){
+  const {directory,parent}=privateStore(t),fence=makeFence(directory),p=pipe(frame('x')),original=fs.fstatSync;
+  if(kind==='mode')fs.chmodSync(parent,0o750);
+  else fs.fstatSync=function(...args){const s=original.apply(this,args);if(s.ino===fs.statSync(directory).ino)Object.defineProperty(s,'uid',{value:123456});return s;};
+  try{assert.equal((await buildExchange(fake(),()=>now,fence).exchange('raw',{},p.capability)).status,'UNKNOWN');assert.equal(p.counts().writes,0);}finally{fs.fstatSync=original;}
  }
 });

@@ -2810,7 +2810,7 @@ fixtures cover both terminal outcomes with post-record expiry and clock faults.
 
 ## Offline byte-stream exchange boundary v1
 
-`createExecutorIpcExchange(contract, clock).exchange(rawOwnerEvent, locator, capability)`
+`createExecutorIpcExchange(contract, clock, dispatchFence).exchange(rawOwnerEvent, locator, capability)`
 uses the existing trusted contract instance; composition must supply that actual instance
 and the same trusted nondecreasing millisecond clock/domain used by its intent deadline.
 A frozen ordinary capability exposes only `write(bytes)`, `end()`, `read(maxBytes)`,
@@ -2837,11 +2837,68 @@ if acceptance persisted a receipt before returning UNKNOWN, it is retained uncha
 The transport never interprets needs_user, completed effects or resume authority.
 
 A shared in-process per-contract fence rejects reentry across wrappers; a module-wide
-fence permanently remembers up to4096 attempted intent IDs before first write. Capacity exhaustion fails
+fence permanently remembers up to4096 attempted intent IDs before first write.
+Capacity exhaustion fails
 closed. No release, cleanup, retry or recovery API exists. New wrappers and contract
-instances cannot resend a known intent; a new process/module loses this volatile fence. Cross-process/
-restart fencing, authenticated peer identity, durable dispatch reservation and truthful
-close/cancel proof remain **actual dispatch blockers**, requiring separate review and
-owner acceptance. Restart/lost-response UNKNOWN must be reconciled, never automatically
+instances cannot resend a known intent; a new process/module loses this volatile
+fence. The memory fence alone does not provide cross-process/restart safety; the durable
+fence below is mandatory. Authenticated peer identity, independent writer settlement
+and truthful close/cancel proof remain **actual dispatch blockers**.
+Restart/lost-response UNKNOWN must be reconciled, never automatically
 resent. This source/test slice does not connect Host Operator or Executor and does not
 implement reporting, services, credentials or runtime changes.
+
+### Durable dispatch fence v1 — private bootstrap capability, still no live dispatch
+
+The exchange constructor now requires the third argument returned by
+`createExecutorDispatchFence({directory, executorId, policyGeneration,
+currentExecutor, clock})`. Only trusted bootstrap supplies this private Linux store,
+pinned Executor identity and policy-generation digest, independent current-generation
+provider and the same intent clock. These are not caller options or proof of peer
+authentication. A WeakMap brand rejects fake fences/approved flags. Bootstrap must
+retain the same protected directory/namespace across restarts; a newly chosen root
+is not recovery authority. Changing the pinned source/job/tuple or Executor generation
+requires separate owner policy and reconciliation, never automatic new-namespace retry.
+
+Existing journal inspection/authorization is reused through the unchanged contract's
+`prepare`, before and after reservation. Journal `#locked`/FS helpers are private;
+the root-only job-preparation store has a different policy/record protocol and cannot
+be repurposed as Executor authority. No journal/authorization/contract API is expanded.
+The new module uses the existing no-follow held-FD `/proc/self/fd` anchoring pattern,
+exclusive create, write-all, fsync/readback/close and child-before-parent sync ordering.
+Directories are pinned by dev/inode/owner/group/mode/type and revalidated; directory
+nlink is excluded because unrelated sibling mkdir/rmdir legitimately changes it.
+Regular records still require nlink=1 and retain link identity rechecks.
+Directories must be trusted-owned and nonwritable to other users, with a private
+current-UID/GID0700 leaf; root-owned sticky `/tmp` has the journal's existing exception.
+Records are single-link same-device current-UID/GID0600 regular files, bounded8192.
+Special entries are inspected through O_PATH without opening their data/device.
+
+Before any transport callback, create-only `writer.unsettled` and one tuple-named
+record must be fully written, synced, read back, identity checked and closed, with
+all ancestor directories synced and closed successfully. Records bind fixed namespace
+`host-operator.executor-dispatch-v1`, request/intent/descriptor digests and bootstrap
+Executor identity/policy generation. Fresh prepare, generation, file/directory identity
+and original deadline checks then precede send and surround final accept. A generation
+change during acceptance returns UNKNOWN while preserving any recorded receipt. Collision, unexplained entry, partial
+record, corruption, full store, close/sync uncertainty or stale lock returns UNKNOWN
+with zero transport I/O; no unlink, adoption, lock stealing or repair API exists.
+
+This deliberately conservative initial store has capacity **one attempted dispatch
+per private writer namespace**. `writer.unsettled` is also its permanent exclusive
+lock. Any existing entry blocks new reservation, including a successful prior exchange:
+this slice has no independent writer-settlement authority, so it never releases that
+barrier. Timeout/cancel/late I/O/lost response cannot free it. A new process can inspect
+neither absence of response nor an old success receipt as permission to send again.
+The tombstone is not terminal evidence; only the unchanged completion verifier and
+journal.record can establish an outcome. Recorded UNKNOWN receipts remain intact.
+In-flight callbacks cannot be forcibly stopped by this library; the permanently held
+namespace prevents further dispatch while independent settlement is missing.
+
+Tests use disposable private stores, public-vector signed fixtures, helper processes
+and injected failures/kills only. Host root or malicious same-UID code can remove or
+alter that UID's private store; this module does not claim protection against those
+actors, dishonest trusted callbacks, filesystem rollback or unqualified power loss.
+Authenticated actual peer identity, independent supervisor/writer settlement, protected
+production store provisioning/quotas and intended-host crash durability remain live
+blockers. No endpoint/listener/service/Executor command, credentials or runtime changes.
