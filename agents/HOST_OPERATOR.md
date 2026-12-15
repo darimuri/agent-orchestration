@@ -2902,3 +2902,60 @@ actors, dishonest trusted callbacks, filesystem rollback or unqualified power lo
 Authenticated actual peer identity, independent supervisor/writer settlement, protected
 production store provisioning/quotas and intended-host crash durability remain live
 blockers. No endpoint/listener/service/Executor command, credentials or runtime changes.
+
+### Disabled Linux transport capability (source/test only)
+
+`executor-ipc-transport.mjs` exports an explicit factory; importing it creates no
+connection, listener or child. There is no default endpoint, environment lookup,
+installed command or Host Operator/Executor wiring. The separate
+`build-executor-ipc-transport.mjs` builds only into an explicitly supplied private
+scratch directory using `/usr/bin/cc` with warnings as errors and hardening flags.
+Neither script installs or activates anything.
+
+Only trusted bootstrap composition may call the factory, supplying a frozen
+`{ provision, revalidate }` capability. `provision()` supplies exactly a pinned
+native binary and digest, fixed endpoint, kernel peer UID, policy generation and
+original intent `expiresAt`. `revalidate(generation)` must synchronously validate
+that same active installation policy before/after each I/O. These functions must
+come from trusted installation custody, never a request, model, environment or
+`approved=true` value. Frozen objects, digests and a `currentExecutor` identity do
+not independently authenticate bootstrap. Production bootstrap/provider and
+artifact/loader custody remain deferred. Keep binary/ancestor storage protected
+against mutation by the workload UID; hashing is not protection against same-UID
+or root mutation. No production bootstrap implementation is added here.
+
+The five-method capability fits the existing exchange unchanged. Its lazily
+spawned, pinned executable receives private bootstrap on FD3, separate from
+bounded request/control stdin. An empty environment and no shell/PATH lookup are
+used. The native child holds no-follow ancestor descriptors, rejects writable or
+untrusted ancestors (the existing root-owned sticky `/tmp` fixture exception is
+allowed), pins the socket inode/mode/owner/link count, connects through the held
+parent FD and checks Linux `SO_PEERCRED` before any request bytes. Ancestors must
+belong to root or the local transport UID; the fixed socket must belong to the
+expected peer UID with mode 0600 or 0660/link count one. Mode 0660 permits
+a separately provisioned access group for distinct Operator/Executor UIDs; the
+group and mode are pinned, and world access is refused. Rewalking names and held metadata
+fails closed on replacement; parent directory link-count changes alone are not
+identity changes. Request frames stay bounded to 16384 payload bytes; response
+frames to 8192, with one connection, EOF and affirmative full local close.
+
+Bootstrap must carry the exact original deadline and the same generation as the
+existing protected durable dispatch fence. No fresh five-second lease is created:
+wall-clock expiry plus a monotonic budget bounds all waits; native I/O shares one
+monotonic deadline. Cancellation kills the local native child and waits for its
+`close` event, settling local FDs and pending local I/O. This **never** proves the
+remote Executor operation settled. Deadline, interruption, broken framing, child
+crash or uncertain closure leaves UNKNOWN and the permanent fence UNSETTLED;
+there is no reconnect, replay, cleanup, rotation or recovery API. The existing
+exchange continues to reserve before invoking any possibly effectful callback and
+retains receipts and tombstones, including after successful exchanges.
+
+Tests in `host-operator-executor-ipc-transport.test.mjs` compile native invariants
+with warnings as errors and ASan/UBSan, and exercise disposable private sockets
+with synthetic peers only. They cover partial writes/backpressure, framing,
+peer-UID mismatch, custody changes, deadline/cancel/crash and unchanged fence
+behavior. They are not production isolation, remote settlement, power-loss,
+service readiness or live Executor evidence. No real operation handler, host
+command, registration, privileged installation, credentials or live acceptance
+is included. Independent exact-head review and separate owner authorization for
+provisioning/wiring/live acceptance remain required.
