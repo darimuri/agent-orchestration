@@ -2790,13 +2790,25 @@ was already recorded conservatively returns UNKNOWN; it does not issue a report 
 new execution. Kaneo/Buzz report progression and native delivery receipts remain
 separate, and execution success is not delivery success.
 
-This initial contract reuses the completion verifier's configured v1 independent
-in-process proof path. It does not qualify an actual IPC peer, supervised v2 producer,
-settlement/resource enforcement or root custody; those require separately reviewed
-composition/pins and live acceptance. In-process malicious trusted callbacks are
-outside this boundary. Future IPC authentication must be independent of frame hashes.
-Tests use public BIP340 vectors, disposable journals and synthetic terminal authority;
-no actual host operation or transport occurs. Run
+The trusted constructor optionally accepts exact
+`supervised:{issuerArtifactDigest,workerArtifactDigest,clockId}` and passes these
+pins to the existing completion verifier. Omission preserves v1-only defaults;
+explicit opt-in additionally accepts v2 and continues accepting exact v1
+`in_process_read_only` evidence. This is not a v2-only policy. Pins are detached
+constructor data, never request/response, model or environment inputs. v2 requires
+the actual evidence store's branded resolver with matching source, authority,
+issuer/worker artifacts and clock domain, including retained result/boundary/claim
+validation. A wrapper returning v2 JSON cannot substitute for that resolver.
+Configure the journal's execution `verifyReceipt` and `verifyRevisionCompletion`
+with the same extended verifier/pins; otherwise recording remains UNKNOWN.
+
+This opt-in does not qualify an actual IPC peer, production settlement/resource
+enforcement or root custody; those require separately reviewed composition and
+live acceptance. In-process malicious trusted callbacks remain outside this boundary.
+Future IPC authentication must be independent of frame hashes. Tests use public
+BIP340 vectors, disposable journals and the actual fixed worker/producer and branded
+store, with explicitly synthetic supervisor settlement claims. They neither prove
+kernel/cgroup quiescence nor activate transport or a live Executor operation. Run
 `node --test agents/scripts/host-operator-executor-ipc-contract.test.mjs` alongside
 the existing admission/journal/completion suites. No deployment or live gate is met
 by these tests; preserve pending journals during source rollback/reconciliation.
