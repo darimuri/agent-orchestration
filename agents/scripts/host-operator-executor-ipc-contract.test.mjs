@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { createSupervisedRevisionIssuer } from '../host-operator-auth/supervised-revision.mjs';
+import { createRevisionEvidenceStore, canonicalEvidence } from '../host-operator-auth/revision-evidence.mjs';
+import { createFileEventPlacer } from '../host-operator-auth/event-placement.mjs';
 import { schnorr } from '../host-operator-auth/node_modules/@noble/curves/secp256k1.js';
 import { createExecutorIpcContract } from '../host-operator-auth/executor-ipc-contract.mjs';
 import { createAuthorizationAdapter } from '../host-operator-auth/authorization.mjs';
@@ -85,4 +89,85 @@ test(`post-record ${fault} returns UNKNOWN for ${outcome} and retains durable re
   assert.equal(f.disk(),persisted);assert.equal(Object.values(JSON.parse(f.disk()).entries)[0].effects.length,1);
   assert.equal(f.contract.accept(response,p.frame).status,'UNKNOWN');assert.equal(calls,1);assert.equal(f.disk(),persisted);
  }finally{f.journal.record=original;}
+});
+
+const artifact=name=>createHash('sha256').update(fs.readFileSync(new URL('../host-operator-auth/'+name,import.meta.url))).digest('hex');
+// Real fixed worker and retained producer evidence; supervisor settlement claims
+// below are synthetic test inputs, never proof of kernel/cgroup quiescence.
+function supervisedFixture(t){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'ipc-supervised-'));fs.chmodSync(root,0o700);t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const dirs=Object.fromEntries(['events','journal','source','evidence'].map(n=>{const p=root+'/'+n;fs.mkdirSync(p,{mode:0o700});return [n,p];}));
+ fs.mkdirSync(dirs.source+'/.git',{mode:0o700});fs.writeFileSync(dirs.source+'/.git/HEAD',source.baseSha+'\n',{mode:0o600});
+ for(const n of ['claims','objects'])fs.mkdirSync(dirs.evidence+'/'+n,{mode:0o700});
+ const raw=signed(),event=JSON.parse(raw),request={...r,authorizationEventId:event.id},clock=()=>{if(time==='fault')throw Error('SECRET_CANARY');return time;};let time=now,runs=0,alter=()=>{};
+ const context={source,ownerPubkey,requesterId:'owner',mentionPubkey:ownerPubkey,targetPubkey,channelId,threadId};
+ const currentJob=(q,who,d)=>({...Object.fromEntries(['taskId','jobId','repository','baseRef','baseSha','operationId','channelId','threadId'].map(k=>[k,q[k]])),requesterId:'owner',role:'owner',ownerPubkey,mentionPubkey:ownerPubkey,targetPubkey,workspaceId:d.workspaceId,sourceDigest:d.sourceDigest,descriptorDigest:digest(d),requestHash:digest(q),enabled:true,status:'active',requesterMember:true,ownerAllowed:true,allowedOperations:['status.revision'],verifiedAt:time,expiresAt:now+600000});
+ const uid=process.getuid(),pins={issuerArtifactDigest:artifact('supervised-revision.mjs'),workerArtifactDigest:artifact('supervised-revision-worker.mjs'),clockId:'fixture-clock'},authorityId='synthetic-independent-authority';
+ assert.equal(createFileEventPlacer({directory:dirs.events,uid,ownerPubkey,targetPubkey,channelId,threadId,source,clock}).place(raw).status,'confirmed');
+ const store=createRevisionEvidenceStore({directory:dirs.evidence,uid,source,authorityId,...pins});
+ const options={...context,currentJob,resolveEvent:id=>{assert.equal(id,event.id);return raw;},resolveCompletion:store.resolveCompletion,authorityId,clock,supervised:pins};
+ const makeJournal=(overrides={})=>{const o={...options,...overrides},verify=createRevisionCompletionVerifier({source,authorityId,resolveCompletion:o.resolveCompletion,clock,supervised:o.supervised});return new HostOperatorJournal({directory:dirs.journal,source,ownerPubkey,authorize:createAuthorizationAdapter(o),verifyReceipt:verify,verifyRevisionCompletion:verify,clock});};
+ const journal=makeJournal(),plan=journal.next(request),locator={intentId:plan.intent.intentId,intentDigest:plan.intentDigest};options.journal=journal;
+ const contract=createExecutorIpcContract(options),prepared=contract.prepare(raw,locator);assert.equal(prepared.status,'request');
+ const issuerOptions={...context,currentJob,uid,eventDirectory:dirs.events,journalDirectory:dirs.journal,sourceDirectory:dirs.source,evidenceDirectory:dirs.evidence,authorityId,...pins,clock,monotonic:()=>0,settlementWaitMs:5000,supervisor:{async run(spec){
+  runs++;const child=spawn(spec.executable,[spec.entry],{env:spec.env,stdio:['pipe','pipe','pipe']});let stdout='',stderr='';child.stdout.on('data',b=>stdout+=b);child.stderr.on('data',b=>stderr+=b);child.stdin.end(spec.input);
+  const terminal=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(exitCode,signal)=>resolve({exitCode,signal}));});
+  const answer={status:'settled',stdout,stderr,boundary:{version:1,runId:spec.runId,boundaryId:'synthetic-'+child.pid,requestHash:spec.requestHash,intentDigest:spec.intentDigest,workerArtifactDigest:spec.workerArtifactDigest,clockId:spec.clockId,startedAt:spec.startedAt,leaderExitedAt:spec.startedAt,settledAt:spec.startedAt,leaderReaped:true,noEscape:true,sealed:true,populated:0,...terminal}};alter(answer);return answer;
+ }}};
+ const issuer=createSupervisedRevisionIssuer(issuerOptions);
+ const response=evidence=>JSON.stringify({version:1,type:'host-operator.executor-response',intentId:plan.intent.intentId,intentDigest:plan.intentDigest,requestHash:digest(request),status:'terminal',evidence});
+ return {directory:dirs.journal,options,pins,store,contract,journal,plan,raw,locator,request,frame:prepared.frame,issuer,issuerOptions,response,makeJournal,runs:()=>runs,alter:fn=>alter=fn,time:x=>time=x,disk:()=>fs.readFileSync(dirs.journal+'/state.json','utf8'),objects:dirs.evidence+'/objects',claims:dirs.evidence+'/claims'};
+}
+for(const outcome of ['success','failed'])test(`supervised v2 ${outcome} producer evidence records through contract and survives restart without resend`,async t=>{
+ const f=supervisedFixture(t);if(outcome==='failed')f.alter(a=>a.boundary.exitCode=1);
+ const issued=await f.issuer.issue(f.raw,f.locator);assert.equal(issued.status,'issued');assert.equal(issued.outcome,outcome);
+ const proof=f.store.resolveCompletion(issued.evidence.ref);assert.equal(proof.version,2);
+ const answer=f.contract.accept(f.response(issued.evidence),f.frame);assert.equal(answer.status,outcome);assert.equal(answer.receipt.evidenceDigest,digest(proof));assert.equal(answer.receipt.receiptId,proof.execution.runId);
+ const disk=f.disk();assert.equal(Object.values(JSON.parse(disk).entries)[0].effects[0].receipt.outcome,outcome);
+ assert.equal(f.contract.accept(f.response(issued.evidence),f.frame).status,'UNKNOWN');
+ const restarted=createExecutorIpcContract({...f.options,journal:f.makeJournal()});assert.equal(restarted.prepare(f.raw,f.locator).status,'UNKNOWN');assert.equal(restarted.accept(f.response(issued.evidence),f.frame).status,'UNKNOWN');
+ assert.equal((await createSupervisedRevisionIssuer(f.issuerOptions).issue(f.raw,f.locator)).status,'unknown');assert.equal(f.runs(),1);assert.equal(f.disk(),disk);
+});
+test('supervised constructor pins are exact detached data; v1 remains accepted when opted in',t=>{
+ const f=fixture(t),pins={issuerArtifactDigest:'a'.repeat(64),workerArtifactDigest:'b'.repeat(64),clockId:'fixture-clock'};
+ for(const supervised of [null,undefined,{}, {...pins,clockId:''},{...pins,issuerArtifactDigest:'bad'},{...pins,extra:true},new Proxy(pins,{})])denied(()=>createExecutorIpcContract({...f.options,supervised}));
+ let calls=0;denied(()=>createExecutorIpcContract({...f.options,supervised:{...pins,get clockId(){calls++;return 'clock';}}}));assert.equal(calls,0);
+ const contract=createExecutorIpcContract({...f.options,supervised:pins});pins.clockId='changed';const p=contract.prepare(f.raw,f.locator);f.terminal();assert.equal(contract.accept(f.response(p.frame),p.frame).status,'success');
+});
+for(const mode of ['absent','issuer','worker','clock','unbranded','journal-default'])test(`v2 rejects ${mode} configuration without recording`,async t=>{
+ const f=supervisedFixture(t),issued=await f.issuer.issue(f.raw,f.locator);assert.equal(issued.status,'issued');const options={...f.options,supervised:{...f.pins}};
+ if(mode==='absent')delete options.supervised;
+ if(mode==='issuer')options.supervised.issuerArtifactDigest='0'.repeat(64);
+ if(mode==='worker')options.supervised.workerArtifactDigest='0'.repeat(64);
+ if(mode==='clock')options.supervised.clockId='other-clock';
+ if(mode==='unbranded')options.resolveCompletion=ref=>f.store.resolveCompletion(ref);
+ if(mode==='journal-default'){const verify=createRevisionCompletionVerifier({source,authorityId:options.authorityId,clock:options.clock,resolveCompletion:options.resolveCompletion});options.journal=new HostOperatorJournal({directory:f.directory,source,ownerPubkey,authorize:createAuthorizationAdapter(options),verifyReceipt:verify,verifyRevisionCompletion:verify,clock:options.clock});}
+ const before=f.disk(),contract=createExecutorIpcContract(options);assert.equal(contract.accept(f.response(issued.evidence),f.frame).status,'UNKNOWN');assert.equal(f.disk(),before);
+});
+for(const point of ['request','intent','intentId','descriptor','run','clock','issuer','worker','descendants','missing','digest','result','boundary','claim'])test(`retained v2 ${point} mismatch cannot record`,async t=>{
+ const f=supervisedFixture(t),issued=await f.issuer.issue(f.raw,f.locator);assert.equal(issued.status,'issued');let evidence={...issued.evidence};const file=f.objects+'/'+evidence.ref+'.json',bundle=JSON.parse(fs.readFileSync(file));
+ if(point==='missing')fs.unlinkSync(file);
+ else if(point==='digest')evidence.digest='0'.repeat(64);
+ else if(point==='claim'){const claim=f.claims+'/'+f.plan.intentDigest+'.json',v=JSON.parse(fs.readFileSync(claim));v.runId='other';fs.writeFileSync(claim,canonicalEvidence(v));}
+ else {if(point==='issuer')bundle.proof.issuerArtifactDigest='0'.repeat(64);if(point==='worker')bundle.proof.execution.workerArtifactDigest='0'.repeat(64);if(point==='intentId')bundle.proof.intentId='other';if(point==='request')bundle.proof.requestHash='0'.repeat(64);if(point==='intent')bundle.proof.intentDigest='0'.repeat(64);if(point==='descriptor')bundle.proof.descriptorDigest='0'.repeat(64);if(point==='run')bundle.proof.execution.runId='other';if(point==='clock')bundle.proof.clockId='other';if(point==='descendants')bundle.proof.execution.descendants=1;if(point==='result')bundle.result.observedSha='0'.repeat(40);if(point==='boundary')bundle.boundary.populated=1;
+ fs.unlinkSync(file);evidence={ref:digest(bundle.proof),digest:digest(bundle.proof)};fs.writeFileSync(f.objects+'/'+evidence.ref+'.json',canonicalEvidence(bundle),{mode:0o600});}
+ const before=f.disk();assert.equal(f.contract.accept(f.response(evidence),f.frame).status,'UNKNOWN');assert.equal(f.disk(),before);
+});
+test('unsettled descendants consume producer claim without proof or restart retry',async t=>{
+ const f=supervisedFixture(t);f.alter(a=>a.boundary.populated=1);const before=f.disk();assert.equal((await f.issuer.issue(f.raw,f.locator)).status,'unknown');assert.equal(fs.readdirSync(f.objects).length,0);assert.equal((await createSupervisedRevisionIssuer(f.issuerOptions).issue(f.raw,f.locator)).status,'unknown');assert.equal(f.runs(),1);assert.equal(f.disk(),before);
+});
+for(const fault of ['deadline','throw','invalid','backward'])test(`v2 post-record ${fault} retains receipt and returns UNKNOWN`,async t=>{
+ const f=supervisedFixture(t),issued=await f.issuer.issue(f.raw,f.locator);assert.equal(issued.status,'issued');const original=f.journal.record;let persisted;
+ f.journal.record=function(...args){const value=original.apply(this,args);persisted=f.disk();f.time({deadline:now+5000,throw:'fault',invalid:NaN,backward:now-1}[fault]);return value;};
+ assert.equal(f.contract.accept(f.response(issued.evidence),f.frame).status,'UNKNOWN');assert.equal(f.disk(),persisted);assert.equal(Object.values(JSON.parse(persisted).entries)[0].effects[0].receipt.outcome,'success');
+});
+test('v2 deadline before acceptance records nothing; pins cannot enter wire frames',async t=>{
+ const f=supervisedFixture(t),issued=await f.issuer.issue(f.raw,f.locator),response=f.response(issued.evidence),before=f.disk();
+ denied(()=>f.contract.accept(change(response,v=>v.supervised=f.pins),f.frame));denied(()=>f.contract.accept(response,change(f.frame,v=>v.supervised=f.pins)));
+ f.time(now+5000);assert.equal(f.contract.accept(response,f.frame).code,'expired');assert.equal(f.disk(),before);
+});
+
+test('v2 pins remain detached after trusted constructor returns',async t=>{
+ const f=supervisedFixture(t);f.pins.clockId='mutated';f.pins.workerArtifactDigest='0'.repeat(64);
+ const issued=await f.issuer.issue(f.raw,f.locator);assert.equal(issued.status,'issued');assert.equal(f.contract.accept(f.response(issued.evidence),f.frame).status,'success');
 });

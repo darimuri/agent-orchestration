@@ -41,7 +41,8 @@ function checkIntent(i,r,source){
 export function createExecutorIpcContract(options){
  try{
   const c=own(options),keys=['source','ownerPubkey','requesterId','mentionPubkey','targetPubkey','channelId','threadId','currentJob','resolveEvent','resolveCompletion','authorityId','journal','clock'];
-  exact(c,keys);
+  const supervised=Object.hasOwn(c,'supervised')?{supervised:snapshot(c.supervised)}:{};
+  exact(c,[...keys,...Object.keys(supervised)]);
   if(types.isProxy(c.journal)||!(c.journal instanceof HostOperatorJournal)||typeof c.clock!=='function')denied();
   const source=freeze(binding(snapshot(c.source))),context=freeze(Object.fromEntries(['ownerPubkey','requesterId','mentionPubkey','targetPubkey','channelId','threadId'].map(k=>[k,c[k]])));
   for(const k of ['ownerPubkey','mentionPubkey','targetPubkey','threadId'])hexadecimal(context[k]);
@@ -49,7 +50,7 @@ export function createExecutorIpcContract(options){
   const journal=c.journal;let previous=-1,busy=false;
   const clock=()=>{const now=c.clock();timestamp(now);if(now<previous)denied();previous=now;return now;};
   const authorize=createAuthorizationAdapter({...context,source,currentJob:c.currentJob,resolveEvent:c.resolveEvent,clock});
-  const verify=createRevisionCompletionVerifier({source,authorityId:c.authorityId,resolveCompletion:c.resolveCompletion,clock});
+  const verify=createRevisionCompletionVerifier({source,authorityId:c.authorityId,resolveCompletion:c.resolveCompletion,clock,...supervised});
   const frameRequest=f=>{
    exact(f,['version','type','request','identity','intent','intentDigest','expiresAt']);
    const r=request(f.request),who=identity(f.identity);timestamp(f.expiresAt);hexadecimal(f.intentDigest);checkIntent(f.intent,r,source);
