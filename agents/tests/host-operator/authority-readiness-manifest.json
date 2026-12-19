@@ -1,0 +1,596 @@
+{
+  "version": 1,
+  "kind": "inert_evidence_and_plan",
+  "runtime_configuration": false,
+  "repository": "darimuri/agent-orchestration",
+  "base": "98a643a1a5ed19d90f70c9a82edb3a38e52181b8",
+  "base_tree": "a063f77f88bcaeb6076f1f0c1e287580fe5d9fdd",
+  "task": "qqp1aqflg3l24ujnqdh9e2p3",
+  "job": "age13-agent-orch-dev-authority-readiness-r1",
+  "verdict": "BLOCKED",
+  "execution_authorized": false,
+  "sources": [
+    {
+      "id": "backend",
+      "path": "agents/host-operator-auth/cgroup-revision-supervisor.mjs",
+      "blob": "bf3d1dcac2ce372e46b2e69392ed96a3d514c015",
+      "start_line": 16,
+      "end_line": 49,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/cgroup-revision-supervisor.mjs#L16-L49"
+    },
+    {
+      "id": "issuer",
+      "path": "agents/host-operator-auth/supervised-revision.mjs",
+      "blob": "f37987bf7ea95e9cae2c70beeec2b37d96880bba",
+      "start_line": 33,
+      "end_line": 111,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/supervised-revision.mjs#L33-L111"
+    },
+    {
+      "id": "store",
+      "path": "agents/host-operator-auth/revision-evidence.mjs",
+      "blob": "2f1fba721076676f81ba3680fce7478566122d4b",
+      "start_line": 65,
+      "end_line": 109,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/revision-evidence.mjs#L65-L109"
+    },
+    {
+      "id": "journal",
+      "path": "agents/scripts/host-operator-journal.mjs",
+      "blob": "78fbb8a82fab6ccec793edfb3a3fd9e020541e20",
+      "start_line": 151,
+      "end_line": 169,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/scripts/host-operator-journal.mjs#L151-L169"
+    },
+    {
+      "id": "auth",
+      "path": "agents/host-operator-auth/authorization.mjs",
+      "blob": "1ded20af698fa5906ed10e63779f11866aa9781f",
+      "start_line": 27,
+      "end_line": 61,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/authorization.mjs#L27-L61"
+    },
+    {
+      "id": "transport",
+      "path": "agents/host-operator-auth/executor-ipc-transport.mjs",
+      "blob": "0c3ee084f75d3688c37ab8605cb4c483da344040",
+      "start_line": 18,
+      "end_line": 48,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/executor-ipc-transport.mjs#L18-L48"
+    },
+    {
+      "id": "native_peer",
+      "path": "agents/host-operator-auth/native/executor-ipc-transport.c",
+      "blob": "7b46a3d700ba96ff27c63b398dc3fa7213920f48",
+      "start_line": 54,
+      "end_line": 57,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/native/executor-ipc-transport.c#L54-L57"
+    },
+    {
+      "id": "native_uid",
+      "path": "agents/host-operator-auth/native/revision-supervisor-protocol.h",
+      "blob": "93d3190fb5e5c825522ece63eac302da1479d2ff",
+      "start_line": 1,
+      "end_line": 17,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/native/revision-supervisor-protocol.h#L1-L17"
+    },
+    {
+      "id": "native_guard",
+      "path": "agents/host-operator-auth/native/revision-supervisor.c",
+      "blob": "cda11c5c8725fce32434b37822a0a50e4f74aa48",
+      "start_line": 457,
+      "end_line": 465,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/host-operator-auth/native/revision-supervisor.c#L457-L465"
+    },
+    {
+      "id": "build",
+      "path": "agents/scripts/build-host-operator-supervisor.mjs",
+      "blob": "896418bbc9e757426f108193b6cafdeeb0c12099",
+      "start_line": 1,
+      "end_line": 30,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/scripts/build-host-operator-supervisor.mjs#L1-L30"
+    },
+    {
+      "id": "design",
+      "path": "agents/HOST_EXECUTOR_AUTHORITY_DESIGN.md",
+      "blob": "14ec8743ad7b828f7199047022e3002da69e405f",
+      "start_line": 75,
+      "end_line": 163,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/HOST_EXECUTOR_AUTHORITY_DESIGN.md#L75-L163"
+    },
+    {
+      "id": "adoption",
+      "path": "agents/HOST_EXECUTOR_AUTHORITY_ADOPTION_PROOF.md",
+      "blob": "220b066f76ef03ff8dd5bd77e545a8dacd8af91b",
+      "start_line": 1,
+      "end_line": 110,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/HOST_EXECUTOR_AUTHORITY_ADOPTION_PROOF.md#L1-L110"
+    },
+    {
+      "id": "fault_tests",
+      "path": "agents/scripts/host-operator-revision-evidence.test.mjs",
+      "blob": "1c7c3505f26cab5fd8d4c03fa9bca1887e6c31c7",
+      "start_line": 16,
+      "end_line": 24,
+      "url": "https://github.com/darimuri/agent-orchestration/blob/98a643a1a5ed19d90f70c9a82edb3a38e52181b8/agents/scripts/host-operator-revision-evidence.test.mjs#L16-L24"
+    }
+  ],
+  "classifications": [
+    {
+      "id": "backend_constraint",
+      "classification": "VERIFIED",
+      "meaning": "Source requires UID/GID1000 and host-operator.service; not installed facts.",
+      "sources": [
+        "backend",
+        "native_uid",
+        "native_guard"
+      ]
+    },
+    {
+      "id": "producer_claim",
+      "classification": "VERIFIED",
+      "meaning": "Existing issuer calls reserveAttempt; store retains claim and in-process publication brand.",
+      "sources": [
+        "issuer",
+        "store"
+      ]
+    },
+    {
+      "id": "adopted_B",
+      "classification": "OWNER_ADOPTED",
+      "meaning": "B-local status.revision policy, dedicated symbolic identity, proposed protected roots, no restart without continuity; enforcement not proven.",
+      "sources": [
+        "adoption"
+      ]
+    },
+    {
+      "id": "identity",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Collision-free adopted numeric service UID/GID and isolated service context; choose pinned backend build identity without UID1000 fallback.",
+      "sources": [
+        "backend",
+        "native_uid",
+        "native_guard"
+      ]
+    },
+    {
+      "id": "claim_custody",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Actual existing evidence/journal/fence roots and exclusive writer custody; approved preservation/migration of consumed claims without reset or second namespace.",
+      "sources": [
+        "store",
+        "issuer"
+      ]
+    },
+    {
+      "id": "roots",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Attributable ownership, ancestry, mounts and reader/writer matrix for install/state/source and existing store roots.",
+      "sources": [
+        "adoption",
+        "store"
+      ]
+    },
+    {
+      "id": "pins",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Installed source/workspace/sourceDigest/baseSha, immutable runtime/compiler/helper/manager/closure/clock pins and dedicated-service compatibility.",
+      "sources": [
+        "backend",
+        "build"
+      ]
+    },
+    {
+      "id": "inbound_admin",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Adopted numeric caller/endpoint custody and admin authentication/replay mechanism; no inbound receiver implementation presently proven.",
+      "sources": [
+        "auth",
+        "transport",
+        "native_peer"
+      ]
+    },
+    {
+      "id": "continuity",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Non-rollbackable establishment/boot custody enforcing single-start refusal even after missing/rolled-back state; no suitable anchor implementation evidenced.",
+      "sources": [
+        "design"
+      ]
+    },
+    {
+      "id": "durability",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Intended host/filesystem/device/mount attribution and finite qualification; no power-loss inference from fsync calls or SIGKILL.",
+      "sources": [
+        "store",
+        "fault_tests"
+      ]
+    },
+    {
+      "id": "model_adoption",
+      "classification": "UNKNOWN",
+      "missing_evidence": "Owner acceptance of proposed dedicated issuer/backend execution model and required later exact code/build/custody scope; existing B policy adoption is not this implementation authorization.",
+      "sources": [
+        "adoption",
+        "design"
+      ]
+    }
+  ],
+  "decision": {
+    "id": "dedicated_stack",
+    "classification": "PROPOSED",
+    "owner_adoption_required": true,
+    "model": "Dedicated B process owns authority, issuer and single existing evidence store. Same dedicated-identity native supervisor child; no UID1000 intermediary. Host Operator is untrusted external requester.",
+    "rejected": [
+      "B as UID1000",
+      "broad agent/group state access",
+      "UID1000 broker transferring publication handles",
+      "second claim namespace or reservation",
+      "floating runtime/artifact refresh"
+    ]
+  },
+  "lock_order": [
+    "B common cross-process serializer",
+    "journal inspect with transaction-scoped facts; release journal lock",
+    "existing evidence reserveAttempt; release evidence lock",
+    "B decision durable ack; release B before supervisor run"
+  ],
+  "dependencies": [
+    {
+      "phase": "A_review",
+      "requires": [
+        "exact two-file review",
+        "owner model choice"
+      ],
+      "permits": "No execution; specify next finite assignment"
+    },
+    {
+      "phase": "B1_readonly_inventory",
+      "requires": [
+        "accepted dossier",
+        "explicit owner host/executable/capture authorization"
+      ],
+      "permits": "Only command entries below"
+    },
+    {
+      "phase": "implementation",
+      "requires": [
+        "identity",
+        "claim_custody",
+        "roots",
+        "pins",
+        "inbound_admin",
+        "continuity",
+        "model_adoption",
+        "exact new source assignment"
+      ],
+      "permits": "Only approved subset of implementation_allowlist; no activation"
+    },
+    {
+      "phase": "B2_disposable_tests",
+      "requires": [
+        "B1 attribution",
+        "explicit disposable target approval",
+        "reviewed test code if implementation-dependent"
+      ],
+      "permits": "NONE until exact tests/paths are supplied and approved"
+    },
+    {
+      "phase": "activation",
+      "requires": [
+        "all UNKNOWNs resolved",
+        "package verification",
+        "independent review",
+        "host durability qualification",
+        "separate finite live approval"
+      ],
+      "permits": "NONE in this package"
+    }
+  ],
+  "policy_mappings": {
+    "install": {
+      "value": "/opt/buzz/host-executor-authority",
+      "classification": "OWNER_ADOPTED",
+      "installed": null
+    },
+    "authority_state": {
+      "value": "/var/lib/buzz/host-executor-authority",
+      "classification": "OWNER_ADOPTED",
+      "installed": null
+    },
+    "service_name": {
+      "value": "buzz-host-authority",
+      "classification": "OWNER_ADOPTED",
+      "uid": null,
+      "gid": null
+    },
+    "evidence_root": null,
+    "journal_root": null,
+    "fence_root": null,
+    "source_root": null,
+    "endpoint": null,
+    "caller_identity": null,
+    "runtime_hash": null,
+    "clock_id": null,
+    "continuity_anchor": null
+  },
+  "implementation_allowlist": [
+    {
+      "path": "agents/host-operator-auth/executor-authority.mjs",
+      "change": "new",
+      "obligation": "B-local authenticated admin revisions, common serializer, exact-intent claim-before-decision coordination, strict startup refusal and readback without launch rights.",
+      "authorized": false
+    },
+    {
+      "path": "agents/host-operator-auth/supervised-revision.mjs",
+      "change": "modify",
+      "obligation": "Issuer keeps existing store and branded handle, makes exactly one reserveAttempt under B, one-shot live run continuation; no bypass or reopened launch.",
+      "authorized": false
+    },
+    {
+      "path": "agents/host-operator-auth/cgroup-revision-supervisor.mjs",
+      "change": "modify",
+      "obligation": "Dedicated identity/service/artifact custody pins instead of implicit1000; no caller-selected UID or runtime refresh; retain cgroup/settlement checks.",
+      "authorized": false
+    },
+    {
+      "path": "agents/host-operator-auth/native/revision-supervisor-protocol.h",
+      "change": "modify",
+      "obligation": "Production identity pin must come from approved reproducible build input, no silent default1000; no wire expansion.",
+      "authorized": false
+    },
+    {
+      "path": "agents/host-operator-auth/native/revision-supervisor.c",
+      "change": "modify",
+      "obligation": "Preserve real/effective UID/GID, artifact/FD/cgroup/clock/settlement enforcement under selected dedicated identity; no privilege transition.",
+      "authorized": false
+    },
+    {
+      "path": "agents/scripts/build-host-operator-supervisor.mjs",
+      "change": "modify",
+      "obligation": "Require approved bounded identity build pin and emit attributable artifact provenance; no install, arbitrary compiler flags or runtime pin relaxation.",
+      "authorized": false
+    },
+    {
+      "path": "agents/scripts/host-operator-executor-authority.test.mjs",
+      "change": "new",
+      "obligation": "Multiprocess common ordering, every S0-S6 persistence/close/ack fault, replay/substitution, continuity refusal and one-claim counts.",
+      "authorized": false
+    },
+    {
+      "path": "agents/scripts/host-operator-supervised-revision.test.mjs",
+      "change": "modify",
+      "obligation": "Integrated sole reservation and one supervisor invocation, UNKNOWN/no-resend, deadlines and no bypass.",
+      "authorized": false
+    },
+    {
+      "path": "agents/scripts/host-operator-cgroup-supervisor.test.mjs",
+      "change": "modify",
+      "obligation": "Wrong identity/service/build pins fail; dedicated policy path retains all closure/cgroup limits.",
+      "authorized": false
+    },
+    {
+      "path": "agents/scripts/host-operator-native-supervisor.test.mjs",
+      "change": "modify",
+      "obligation": "Production build rejects missing/invalid identity pin; preserve native fault/settlement assertions.",
+      "authorized": false
+    },
+    {
+      "path": "agents/tests/host-operator/native-supervisor.test.c",
+      "change": "modify",
+      "obligation": "Pinned identity substitutions, FD/cgroup/clock/crash boundary fixtures; synthetic classification retained.",
+      "authorized": false
+    }
+  ],
+  "host_qualification_plan": {
+    "authorized": false,
+    "environment": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "TZ": "UTC"
+    },
+    "cwd": "/",
+    "shell": false,
+    "stdin": "closed",
+    "privilege_escalation": false,
+    "commands": [
+      {
+        "id": "identity_user",
+        "argv": [
+          "/usr/bin/getent",
+          "passwd",
+          "buzz-host-authority"
+        ],
+        "category": "identity",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "identity_group",
+        "argv": [
+          "/usr/bin/getent",
+          "group",
+          "buzz-host-authority"
+        ],
+        "category": "identity",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "install_metadata",
+        "argv": [
+          "/usr/bin/stat",
+          "--printf=%n|%F|%u|%g|%a|%d|%i\\n",
+          "--",
+          "/opt/buzz/host-executor-authority"
+        ],
+        "category": "roots",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "state_metadata",
+        "argv": [
+          "/usr/bin/stat",
+          "--printf=%n|%F|%u|%g|%a|%d|%i\\n",
+          "--",
+          "/var/lib/buzz/host-executor-authority"
+        ],
+        "category": "roots",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "install_ancestry",
+        "argv": [
+          "/usr/bin/namei",
+          "-l",
+          "--",
+          "/opt/buzz/host-executor-authority"
+        ],
+        "category": "roots",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "state_ancestry",
+        "argv": [
+          "/usr/bin/namei",
+          "-l",
+          "--",
+          "/var/lib/buzz/host-executor-authority"
+        ],
+        "category": "roots",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "install_mount",
+        "argv": [
+          "/usr/bin/findmnt",
+          "--json",
+          "--target",
+          "/opt/buzz/host-executor-authority",
+          "--output",
+          "TARGET,SOURCE,FSTYPE,OPTIONS"
+        ],
+        "category": "durability",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      },
+      {
+        "id": "state_mount",
+        "argv": [
+          "/usr/bin/findmnt",
+          "--json",
+          "--target",
+          "/var/lib/buzz/host-executor-authority",
+          "--output",
+          "TARGET,SOURCE,FSTYPE,OPTIONS"
+        ],
+        "category": "durability",
+        "expected": "Bounded attributed record; missing entry/path or any mismatch is UNKNOWN and stops dependent phases.",
+        "effects": "Read-only metadata/NSS lookup; NSS may consult configured external service. No state/credential file contents.",
+        "max_invocations": 1
+      }
+    ],
+    "ceilings": {
+      "wall_ms_per_command": 5000,
+      "wall_ms_total": 60000,
+      "cpu_seconds_per_command": 2,
+      "memory_bytes": 67108864,
+      "processes_total": 8,
+      "output_bytes_per_command": 16384,
+      "output_bytes_total": 131072,
+      "disk_write_bytes_on_target": 0,
+      "new_sockets_listeners": 0
+    },
+    "collector_requirements": [
+      "Trusted prevalidated executable provenance and finite runner enforcing ceilings; absent runner => do not execute.",
+      "No output truncation treated as successful evidence; limit breach kills process group and records UNKNOWN.",
+      "No inherited credentials or shell expansion; fixed argv only.",
+      "Do not execute missing command fallback or substitute discovered paths."
+    ],
+    "disposable_paths": [],
+    "disposable_test_commands": [],
+    "disposable_tests_status": "BLOCKED_NO_ATTRIBUTED_TARGET_OR_APPROVED_TEST_PROGRAM",
+    "evidence_retention": "Owner-approved remote immutable evidence sink required before execution; preserve exact argv/executable pins, base/time/collector/host attribution, exit/signal and bounded sanitized stdout/stderr plus digest. Sink identifier UNKNOWN; never write into live authority/evidence/journal/fence/source roots.",
+    "stop_conditions": [
+      "Authorization/host/executable/collector/sink attribution missing",
+      "Any command failure, timeout, unexpected path/symlink/mount/owner identity or absent account/root",
+      "Resource/output ceiling exceeded",
+      "Probe would require privilege, secrets, account/directory/service changes or state write",
+      "Host differs from adopted evidence or continuity cannot be proved"
+    ],
+    "power_loss": "No live-host/device power-loss tests authorized. Dedicated approved disposable host/device and exact destructive-test plan required; synthetic/SIGKILL never proves power-loss durability."
+  },
+  "invariants": {
+    "operation": "status.revision",
+    "privilege": "read_only",
+    "user_action_id": null,
+    "execution_ms": 5000,
+    "no_resend": true,
+    "resume_after_restart": false,
+    "claim_reservations_per_intent_max": 1,
+    "publication_handles_serializable": false
+  },
+  "residual_unknowns": [
+    "identity",
+    "claim_custody",
+    "roots",
+    "pins",
+    "inbound_admin",
+    "continuity",
+    "durability",
+    "model_adoption"
+  ],
+  "fail_closed_validation_requirements": [
+    "Reject unknown version/kind or runtime use",
+    "Reject source blob/base/citation mismatch or undocumented classification",
+    "Reject executable commands/tests with placeholders/wildcards or unapproved nonempty disposable list",
+    "Reject READY if required UNKNOWN remains or any dependency is missing",
+    "Reject new path/operation/cap expansion or inferred installed values",
+    "Require independent review and owner approval of each execution phase"
+  ],
+  "caps": {
+    "request_bytes": 16384,
+    "response_bytes": 8192,
+    "frame_prefix_bytes": 4,
+    "json_depth": 8,
+    "json_nodes": 256,
+    "json_string_bytes": 16384,
+    "exchange_read_iterations": 8197,
+    "supervisor_input_bytes": 8192,
+    "stdout_bytes": 4096,
+    "stderr_bytes": 4096,
+    "descriptor_output_bytes": 4096,
+    "settlement_wait_ms_min": 1,
+    "settlement_wait_ms_max": 60000,
+    "claims": 128,
+    "objects": 128,
+    "evidence_total_files": 256,
+    "object_bytes_excluding_claims": 4194304,
+    "claim_bytes": 8192,
+    "bundle_bytes": 32768,
+    "proof_bytes": 8192,
+    "boundary_bytes": 8192,
+    "result_bytes": 4096,
+    "journal_entries": 128,
+    "journal_bytes": 1048576,
+    "facts_bytes": 4096,
+    "facts_max_age_ms": 60000,
+    "sender_memory_intents": 4096,
+    "sender_namespace_entries": 2,
+    "sender_entry_bytes": 8192,
+    "B_retained_slots_proposed": 128,
+    "B_snapshot_bytes_proposed": 32768
+  }
+}
