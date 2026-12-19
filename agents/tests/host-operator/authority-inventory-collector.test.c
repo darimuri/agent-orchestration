@@ -22,6 +22,9 @@ static int limits(void){
 }
 static struct aic_result run(int(*entry)(void),unsigned ms){struct aic_budget b;assert(aic_begin(&b,aic_now()));struct aic_result r=aic_collect(&b,ms,entry);if(r.status!=AIC_OK){assert(b.poisoned);assert(r.length==0);for(size_t i=0;i<sizeof(r.bytes);i++)assert(r.bytes[i]==0);}assert(r.reaped);return r;}
 int main(void){
+ struct aig_replay replay={0};
+ assert(!aig_profile((const unsigned char*)"AIG2",4,(const unsigned char*)"AIG2",4,0,&replay));
+ assert(!replay.consumed);
  char pins[8U*65U+1U];for(size_t i=0;i<8U*65U;i++)pins[i]=(i%65U==64U)?'\n':'a';pins[8U*65U]=0;
  unsigned char profile[AIC_PROFILE_SIZE+1U];memcpy(profile,"AIC1\n" AIC_BASE "\n",46);memcpy(profile+46,pins,8U*65U);
  assert(aic_profile(profile,AIC_PROFILE_SIZE,pins));
