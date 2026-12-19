@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "kind": "inert_owner_selection_preflight",
+  "executionAuthorized": false,
+  "fixed": {
+    "sourceBase": "2d4a91e1818ad5a80e3488d93dc6f6a745a68994",
+    "sourceTree": "7ae54df2149727f6d832e13a89a4e6ef7b3f7366",
+    "legacyProtocolBase": "d71e6f18731846e7028d4a1ff14306a1d1e6d9f9",
+    "guardianProtocolBase": "577b630ca513dcc3a085faa7792b02cf505fc353",
+    "guardianProtocolTree": "ee1ad156c1d5ed45fe1c75850fd897bff0dfbe36",
+    "commands": [
+      {
+        "id": "identity_user",
+        "argv": [
+          "/usr/bin/getent",
+          "passwd",
+          "buzz-host-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "identity_group",
+        "argv": [
+          "/usr/bin/getent",
+          "group",
+          "buzz-host-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "install_metadata",
+        "argv": [
+          "/usr/bin/stat",
+          "--printf=%n|%F|%u|%g|%a|%d|%i\\n",
+          "--",
+          "/opt/buzz/host-executor-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "state_metadata",
+        "argv": [
+          "/usr/bin/stat",
+          "--printf=%n|%F|%u|%g|%a|%d|%i\\n",
+          "--",
+          "/var/lib/buzz/host-executor-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "install_ancestry",
+        "argv": [
+          "/usr/bin/namei",
+          "-l",
+          "--",
+          "/opt/buzz/host-executor-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "state_ancestry",
+        "argv": [
+          "/usr/bin/namei",
+          "-l",
+          "--",
+          "/var/lib/buzz/host-executor-authority"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "install_mount",
+        "argv": [
+          "/usr/bin/findmnt",
+          "--json",
+          "--target",
+          "/opt/buzz/host-executor-authority",
+          "--output",
+          "TARGET,SOURCE,FSTYPE,OPTIONS"
+        ],
+        "maxInvocations": 1
+      },
+      {
+        "id": "state_mount",
+        "argv": [
+          "/usr/bin/findmnt",
+          "--json",
+          "--target",
+          "/var/lib/buzz/host-executor-authority",
+          "--output",
+          "TARGET,SOURCE,FSTYPE,OPTIONS"
+        ],
+        "maxInvocations": 1
+      }
+    ],
+    "limits": {
+      "wall_ms_per_command": 5000,
+      "wall_ms_total": 60000,
+      "cpu_seconds_per_command": 2,
+      "memory_bytes": 67108864,
+      "processes_total": 8,
+      "output_bytes_per_command": 16384,
+      "output_bytes_total": 131072,
+      "disk_write_bytes_on_target": 0,
+      "new_sockets_listeners": 0
+    },
+    "environment": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "TZ": "UTC"
+    },
+    "cwd": "/",
+    "shell": false,
+    "stdin": "closed",
+    "maxAttempts": 1,
+    "retry": false,
+    "resumeAfterRestart": false,
+    "disposablePaths": [],
+    "disposableTests": [],
+    "sourceBlobs": {
+      "agents/scripts/native/authority-inventory-collector.c": "49ea2a6e2781ac7b29426700558adf662c221a45",
+      "agents/scripts/native/authority-inventory-guardian.c": "31b151efe03927216c4764660924cb24270d37b1",
+      "agents/scripts/build-authority-inventory-collector.mjs": "d13196ccd39112f404ccfa3d41768041aa6c2631",
+      "agents/tests/host-operator/authority-readiness-manifest.json": "caf6f11074cf82fc9b1536f187e894553cabe024"
+    }
+  },
+  "selection": {
+    "host": {
+      "hostDigest": null,
+      "bootDigest": null,
+      "sessionDigest": null,
+      "nonce": null,
+      "uid": null,
+      "gid": null,
+      "clockDigest": null
+    },
+    "timing": {
+      "issuedAtMonotonicMs": null,
+      "deadlineMonotonicMs": null,
+      "expiresAtMonotonicMs": null
+    },
+    "execution": {
+      "attempt": 1,
+      "attemptsUsed": 0,
+      "retry": false,
+      "resume": false
+    },
+    "artifacts": {
+      "collectorDigest": null,
+      "guardianDigest": null,
+      "runtimeDigest": null,
+      "profileDigest": null
+    },
+    "launcher": {
+      "identityDigest": null,
+      "custodyDigest": null,
+      "watchdogIdentityDigest": null
+    },
+    "resource": {
+      "domainDigest": null,
+      "accountingDigest": null,
+      "escapePolicyDigest": null
+    },
+    "closure": {
+      "executables": [
+        {
+          "id": "identity_user",
+          "digest": null
+        },
+        {
+          "id": "identity_group",
+          "digest": null
+        },
+        {
+          "id": "install_metadata",
+          "digest": null
+        },
+        {
+          "id": "state_metadata",
+          "digest": null
+        },
+        {
+          "id": "install_ancestry",
+          "digest": null
+        },
+        {
+          "id": "state_ancestry",
+          "digest": null
+        },
+        {
+          "id": "install_mount",
+          "digest": null
+        },
+        {
+          "id": "state_mount",
+          "digest": null
+        }
+      ],
+      "loaderDigest": null,
+      "librarySetDigest": null,
+      "nssConfigDigest": null,
+      "nssProviderDigest": null,
+      "immutableViewDigest": null,
+      "effectsDigest": null
+    },
+    "sink": {
+      "sinkDigest": null,
+      "retentionUntilEpochMs": null,
+      "independentReaderDigest": null,
+      "uploaderIdentityDigest": null,
+      "uploaderCustodyDigest": null,
+      "receiptVerifierDigest": null
+    }
+  },
+  "proofs": {
+    "identity": {
+      "type": "identity",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "launcher_custody": {
+      "type": "launcher_custody",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "os_watchdog": {
+      "type": "os_watchdog",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "resource_accounting": {
+      "type": "resource_accounting",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "immutable_closure": {
+      "type": "immutable_closure",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "nss_effects": {
+      "type": "nss_effects",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "worm_retention": {
+      "type": "worm_retention",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "independent_reader": {
+      "type": "independent_reader",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "uploader_custody": {
+      "type": "uploader_custody",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "continuity": {
+      "type": "continuity",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "owner_approval": {
+      "type": "owner_approval",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    },
+    "independent_review": {
+      "type": "independent_review",
+      "classification": "independently_verified",
+      "evidenceDigest": null,
+      "verifierDigest": null,
+      "bindingDigest": null,
+      "expiresAtMonotonicMs": null
+    }
+  },
+  "receipt": {
+    "sessionDigest": null,
+    "nonce": null,
+    "profileDigest": null,
+    "bindingDigest": null,
+    "sinkDigest": null,
+    "retentionUntilEpochMs": null,
+    "verifierDigest": null,
+    "evidenceDigest": null
+  }
+}
