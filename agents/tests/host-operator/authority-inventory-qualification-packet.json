@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "kind": "inert_read_only_qualification_packet",
+  "source": {
+    "base": "56b27e8c5ddbaf12b255516614a7dc448973d409",
+    "tree": "70cf206837907bbcc7ba8a43cbe12bf683428495"
+  },
+  "candidate": {
+    "host": "thinkcentre01",
+    "identity": "buzz-host-authority",
+    "install": "/opt/buzz/host-executor-authority",
+    "state": "/var/lib/buzz/host-executor-authority",
+    "backend": "systemd+cgroup-v2",
+    "classification": "CANDIDATE_NOT_PROOF"
+  },
+  "executionAuthorized": false,
+  "verdict": "BLOCKED",
+  "observations": [
+    {
+      "id": "hostname",
+      "argv": [
+        "/usr/bin/head",
+        "-c",
+        "257",
+        "--",
+        "/proc/sys/kernel/hostname"
+      ],
+      "readPath": "/proc/sys/kernel/hostname",
+      "fields": [
+        "hostname"
+      ],
+      "maxBytes": 256,
+      "sentinelBytes": 257,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    },
+    {
+      "id": "boot_id",
+      "argv": [
+        "/usr/bin/head",
+        "-c",
+        "65",
+        "--",
+        "/proc/sys/kernel/random/boot_id"
+      ],
+      "readPath": "/proc/sys/kernel/random/boot_id",
+      "fields": [
+        "boot_uuid"
+      ],
+      "maxBytes": 64,
+      "sentinelBytes": 65,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    },
+    {
+      "id": "process_cgroup",
+      "argv": [
+        "/usr/bin/head",
+        "-c",
+        "4097",
+        "--",
+        "/proc/self/cgroup"
+      ],
+      "readPath": "/proc/self/cgroup",
+      "fields": [
+        "hierarchy_id",
+        "controllers",
+        "cgroup_path"
+      ],
+      "maxBytes": 4096,
+      "sentinelBytes": 4097,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    },
+    {
+      "id": "process_mountinfo",
+      "argv": [
+        "/usr/bin/head",
+        "-c",
+        "16385",
+        "--",
+        "/proc/self/mountinfo"
+      ],
+      "readPath": "/proc/self/mountinfo",
+      "fields": [
+        "mount_id",
+        "parent_id",
+        "device",
+        "root",
+        "mountpoint",
+        "options",
+        "separator",
+        "fstype",
+        "source",
+        "super_options"
+      ],
+      "maxBytes": 16384,
+      "sentinelBytes": 16385,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    },
+    {
+      "id": "available_controllers",
+      "argv": [
+        "/usr/bin/head",
+        "-c",
+        "4097",
+        "--",
+        "/sys/fs/cgroup/cgroup.controllers"
+      ],
+      "readPath": "/sys/fs/cgroup/cgroup.controllers",
+      "fields": [
+        "controller_tokens"
+      ],
+      "maxBytes": 4096,
+      "sentinelBytes": 4097,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    },
+    {
+      "id": "systemd_version",
+      "argv": [
+        "/usr/bin/systemctl",
+        "--version"
+      ],
+      "readPath": null,
+      "fields": [
+        "version",
+        "build_features"
+      ],
+      "maxBytes": 8192,
+      "sentinelBytes": null,
+      "maxInvocations": 1,
+      "privilege": "ordinary",
+      "effects": "read_only",
+      "required": true
+    }
+  ],
+  "ownerSudoObservations": [],
+  "budget": {
+    "wall_ms_per_command": 5000,
+    "wall_ms_total": 60000,
+    "cpu_seconds_per_command": 2,
+    "memory_bytes": 67108864,
+    "processes_total": 8,
+    "output_bytes_per_command": 16384,
+    "output_bytes_total": 131072,
+    "disk_write_bytes_on_target": 0,
+    "new_sockets_listeners": 0,
+    "maxInvocations": 6,
+    "shell": false,
+    "stdin": "closed",
+    "environment": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "TZ": "UTC"
+    },
+    "cwd": "/",
+    "retry": false,
+    "resume": false,
+    "maxAttempts": 1
+  },
+  "b1PlanRef": {
+    "module": "agents/scripts/authority-inventory-preflight.mjs",
+    "export": "FIXED.commands",
+    "commandCount": 8,
+    "executionAuthorized": false,
+    "relationship": "SEPARATE_PLAN_NOT_MERGED"
+  },
+  "context": {
+    "hostDigest": null,
+    "bootDigest": null,
+    "sessionDigest": null,
+    "nonce": null,
+    "clockDigest": null,
+    "runnerArtifactDigest": null,
+    "runnerClosureDigest": null,
+    "watchdogProofDigest": null,
+    "resourceDomainDigest": null,
+    "accountingProofDigest": null,
+    "unitDigest": null,
+    "sink": {
+      "identityDigest": null,
+      "retentionUntilEpochMs": null,
+      "uploaderCustodyDigest": null,
+      "uploaderIdentityDigest": null,
+      "independentReaderDigest": null,
+      "receiptVerifierDigest": null
+    }
+  },
+  "timing": {
+    "issuedMonotonicMs": null,
+    "deadlineMonotonicMs": null,
+    "expiresMonotonicMs": null
+  },
+  "attempt": {
+    "number": 1,
+    "used": 0
+  },
+  "evidence": [
+    {
+      "id": "hostname",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    },
+    {
+      "id": "boot_id",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    },
+    {
+      "id": "process_cgroup",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    },
+    {
+      "id": "process_mountinfo",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    },
+    {
+      "id": "available_controllers",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    },
+    {
+      "id": "systemd_version",
+      "sequence": null,
+      "stdoutBytes": null,
+      "stderrBytes": null,
+      "truncated": false,
+      "exitCode": 0,
+      "signal": null,
+      "outputDigest": null,
+      "bindingDigest": null
+    }
+  ],
+  "receipt": {
+    "bindingDigest": null,
+    "transcriptDigest": null,
+    "sinkDigest": null,
+    "retentionUntilEpochMs": null,
+    "independentReaderDigest": null,
+    "uploaderIdentityDigest": null,
+    "verifierDigest": null,
+    "objectVersionDigest": null
+  }
+}
