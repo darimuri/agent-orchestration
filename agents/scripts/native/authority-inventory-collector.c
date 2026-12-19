@@ -171,6 +171,10 @@ cleanup:
  if(r.status!=AIC_OK){budget->poisoned=true;memset(r.bytes,0,sizeof(r.bytes));r.length=0;}
  return r;
 }
+/* B0-R2 canonical FD-envelope/guardian interfaces share one implementation.
+ * No production calls: inclusion must never make profile acceptance a grant. */
+#define AIG_TEST
+#include "authority-inventory-guardian.c"
 #ifndef AIC_TEST
 int main(int argc,char **argv){
  (void)argv;
