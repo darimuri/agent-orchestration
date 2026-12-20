@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "kind": "inert_external_evidence_storage_policy",
+  "executionAuthorized": false,
+  "endpoint": null,
+  "bucket": "agent-orchestration-evidence",
+  "prefix": null,
+  "tls": {
+    "verifyCertificate": true,
+    "verifyHostname": true,
+    "redirects": false,
+    "httpFallback": false,
+    "approvedCaDigest": null,
+    "caCustodianDigest": null,
+    "qualificationEvidenceDigest": null
+  },
+  "retention": {
+    "mode": "COMPLIANCE",
+    "minimumDays": 30,
+    "defaultConfigEvidenceDigest": null,
+    "exactVersionReadbackRequired": true
+  },
+  "uploader": {
+    "principalDigest": null,
+    "custodyDigest": null,
+    "policyEvidenceDigest": null,
+    "actions": [
+      "s3:PutObject"
+    ],
+    "resource": "EXACT_PLAN_OBJECT_ONLY",
+    "rootAccess": false,
+    "adminAccess": false
+  },
+  "reader": {
+    "principalDigest": null,
+    "custodyDigest": null,
+    "policyEvidenceDigest": null,
+    "actions": [
+      "s3:GetObjectVersion",
+      "s3:GetObjectRetention"
+    ],
+    "resource": "EXACT_PLAN_OBJECT_ONLY",
+    "rootAccess": false,
+    "adminAccess": false
+  },
+  "observer": {
+    "principalDigest": null,
+    "custodyDigest": null,
+    "actions": [
+      "s3:GetBucketObjectLockConfiguration",
+      "s3:GetBucketVersioning"
+    ],
+    "resource": "EXACT_APPROVED_BUCKET_ONLY",
+    "rootAccess": false,
+    "adminAccess": false
+  },
+  "stream": {
+    "maximumBytes": 131072,
+    "memoryBytes": 67108864,
+    "deadlineMs": 60000,
+    "maxAttempts": 1,
+    "retry": false,
+    "resume": false,
+    "localRawSpool": false,
+    "conditionalCreate": "If-None-Match:*",
+    "multipart": false,
+    "copy": false,
+    "overwrite": false,
+    "listing": false
+  },
+  "qualifiedSourceDigest": null,
+  "ownerApprovalEvidenceDigest": null,
+  "validUntilEpochMs": null
+}
