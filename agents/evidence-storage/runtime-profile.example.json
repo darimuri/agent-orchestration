@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "stage": "SOURCE_ONLY",
+  "executionAuthorized": false,
+  "sourceCommit": null,
+  "sourceTree": null,
+  "qualifiedSourceDigest": null,
+  "uploader": {
+    "providerRef": null,
+    "transportRef": null,
+    "principalDigest": null,
+    "custodyDigest": null
+  },
+  "verifier": {
+    "providerRef": null,
+    "transportRef": null,
+    "principalDigest": null,
+    "custodyDigest": null
+  },
+  "observer": {
+    "providerRef": null,
+    "transportRef": null,
+    "principalDigest": null,
+    "custodyDigest": null
+  },
+  "transport": {
+    "automaticRetries": 0,
+    "redirects": false,
+    "defaultCredentialChain": false,
+    "verifyCertificate": true,
+    "verifyHostname": true,
+    "approvedCaDigest": null,
+    "maxConnections": 1,
+    "maxCalls": 5,
+    "maxChunkBytes": 65536,
+    "overheadBytes": 1048576,
+    "isolatedMemoryEnforcement": true,
+    "cancellationRequired": true
+  }
+}
