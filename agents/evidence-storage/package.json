@@ -1,0 +1,17 @@
+{
+  "name": "age72-evidence-storage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.23.3",
+    "npm": "10.9.9"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@smithy/node-http-handler": "4.14.2"
+  },
+  "scripts": {
+    "test": "node --test ../scripts/external-evidence-*.test.mjs"
+  }
+}
