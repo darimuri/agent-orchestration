@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "inert_external_evidence_storage_policy",
   "executionAuthorized": false,
   "endpoint": null,
@@ -18,7 +18,10 @@
     "mode": "COMPLIANCE",
     "minimumDays": 30,
     "defaultConfigEvidenceDigest": null,
-    "exactVersionReadbackRequired": true
+    "exactVersionReadbackRequired": true,
+    "creationEvidenceDigest": null,
+    "clockEvidenceDigest": null,
+    "rule": "CREATION_UPPER_BOUND_PLUS_MINIMUM_DAYS"
   },
   "uploader": {
     "principalDigest": null,

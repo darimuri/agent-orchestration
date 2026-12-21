@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "stage": "SOURCE_ONLY",
   "executionAuthorized": false,
   "sourceCommit": null,
@@ -33,7 +33,7 @@
     "maxConnections": 1,
     "maxCalls": 5,
     "maxChunkBytes": 65536,
-    "overheadBytes": 1048576,
+    "overheadBytes": 33554432,
     "isolatedMemoryEnforcement": true,
     "cancellationRequired": true
   }

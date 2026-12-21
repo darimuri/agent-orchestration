@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
+import { createCustodyStore } from '../evidence-storage/custody-store.mjs';
 import { PROFILE_SCHEMA, PLAN_SCHEMA } from '../evidence-storage/contract.mjs';
 import { createUploader } from '../evidence-storage/adapter.mjs';
 import { createReadback, RUNTIME_SCHEMA, digest, decoded } from '../evidence-storage/readback.mjs';
@@ -13,9 +16,9 @@ function fill(s) {
 }
 function bind(f) {
  const p=f.p,plan=f.plan;
- f.owner={version:1,profileDigest:digest(p),endpoint:p.endpoint,bucket:p.bucket,prefix:p.prefix,caDigest:p.tls.approvedCaDigest,uploaderPrincipalDigest:p.uploader.principalDigest,uploaderCustodyDigest:p.uploader.custodyDigest,readerPrincipalDigest:p.reader.principalDigest,readerCustodyDigest:p.reader.custodyDigest,originalValidityEpochMs:p.validUntilEpochMs};
+ f.owner={version:2,profileDigest:digest(p),endpoint:p.endpoint,bucket:p.bucket,prefix:p.prefix,caDigest:p.tls.approvedCaDigest,uploaderPrincipalDigest:p.uploader.principalDigest,uploaderCustodyDigest:p.uploader.custodyDigest,readerPrincipalDigest:p.reader.principalDigest,readerCustodyDigest:p.reader.custodyDigest,originalValidityEpochMs:p.validUntilEpochMs};
  plan.profileDigest=digest(p);
- f.attempt={version:1,originalPlanDigest:digest(plan),attemptId:plan.attemptId,nonce:plan.nonce,bootDigest:plan.bootDigest,originalIssuedEpochMs:plan.issuedEpochMs,originalIssuedMonotonicMs:plan.issuedMonotonicMs,originalDeadlineMonotonicMs:plan.originalDeadlineMonotonicMs,attemptsUsed:0};
+ f.attempt={version:2,originalPlanDigest:digest(plan),attemptId:plan.attemptId,nonce:plan.nonce,bootDigest:plan.bootDigest,originalIssuedEpochMs:plan.issuedEpochMs,originalIssuedMonotonicMs:plan.issuedMonotonicMs,originalDeadlineMonotonicMs:plan.originalDeadlineMonotonicMs,attemptsUsed:0};
  return f;
 }
 function fixture() {
@@ -25,16 +28,16 @@ function fixture() {
  p.reader.principalDigest=pin('b');p.reader.custodyDigest=pin('c');p.observer.principalDigest=pin('b');p.observer.custodyDigest=pin('c');
  for(const [role,source,n] of [['uploader','uploader','1'],['verifier','reader','2'],['observer','observer','3']])Object.assign(runtime[role],{providerRef:pin(n),transportRef:pin(n),principalDigest:p[source].principalDigest,custodyDigest:p[source].custodyDigest});
  const body=new Uint8Array(Buffer.from('abcdef'));
- const plan={...fill(PLAN_SCHEMA),sourceCommit:runtime.sourceCommit,sourceTree:runtime.sourceTree,attemptId:pin('e'),nonce:pin('f'),bootDigest:pin('d'),bucket:p.bucket,key:p.prefix+pin('e')+'.evidence',expectedBytes:body.length,expectedSha256:hash(body),issuedEpochMs:99999,issuedMonotonicMs:100,originalDeadlineMonotonicMs:60100,retainUntilEpochMs:100000+31*86400000};
- const f=bind({p,runtime,body,plan,time:{nowEpochMs:100000,nowMonotonicMs:101,bootDigest:pin('d')},calls:[],consumptions:[],overrides:{}});
+ const plan={...fill(PLAN_SCHEMA),sourceCommit:runtime.sourceCommit,sourceTree:runtime.sourceTree,attemptId:pin('e'),nonce:pin('f'),bootDigest:pin('d'),bucket:p.bucket,key:p.prefix+pin('e')+'.evidence',expectedBytes:body.length,expectedSha256:hash(body),issuedEpochMs:99999,issuedMonotonicMs:100,originalDeadlineMonotonicMs:60100};
+ const f=bind({p,runtime,body,plan,time:{nowEpochMs:100000,timeEvidenceDigest:pin('a'),nowMonotonicMs:101,bootDigest:pin('d')},calls:[],consumptions:[],overrides:{}});
  f.clock=()=>json(f.time);
- f.store={consume:async record=>{f.consumptions.push(record);return true;}};
+ f.store={persistResult:async()=>true,consume:async record=>{f.consumptions.push(record);return true;}};
  f.tls=()=>({endpoint:p.endpoint,caDigest:p.tls.approvedCaDigest,hostname:new URL(p.endpoint).hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:pin('9')});
  f.response=(op)=> {
   const common={status:200,tls:f.tls()},versionId='fixture-v1';
-  if(op==='PUT')return json({...common,versionId,streamedBytes:body.length,streamedSha256:hash(body),completeBody:true,mode:'COMPLIANCE',retainUntilEpochMs:plan.retainUntilEpochMs});
-  if(op==='GET_EXACT_VERSION')return {metadataJSON:json({...common,versionId,contentLength:body.length}),body:(async function*(){yield body.slice(0,2);yield body.slice(2);})()};
-  if(op==='GET_RETENTION_EXACT_VERSION')return json({...common,versionId,mode:'COMPLIANCE',retainUntilEpochMs:plan.retainUntilEpochMs});
+  if(op==='PUT')return json({...common,versionId,streamedBytes:body.length,streamedSha256:hash(body),completeBody:true});
+  if(op==='GET_EXACT_VERSION')return {metadataJSON:json({...common,versionId,contentLength:body.length,creationUpperBoundEpochMs:100000,creationEvidenceDigest:p.retention.creationEvidenceDigest}),body:(async function*(){yield body.slice(0,2);yield body.slice(2);})()};
+  if(op==='GET_RETENTION_EXACT_VERSION')return json({...common,versionId,mode:'COMPLIANCE',retainUntilEpochMs:100000+31*86400000});
   if(op==='GET_BUCKET_VERSIONING')return json({...common,enabled:true,evidenceDigest:pin('8')});
   if(op==='GET_BUCKET_LOCK_CONFIG')return json({...common,enabled:true,mode:'COMPLIANCE',defaultDays:31,evidenceDigest:p.retention.defaultConfigEvidenceDigest});
   throw Error('unexpected operation');
@@ -70,7 +73,7 @@ test('disconnect, partial/lost ACK, 412 and invalid versions consume attempt wit
  for(const fail of [()=>{throw {refusals:[{code:'SECRET_SENTINEL'}]};},()=>{throw Error('SECRET_SENTINEL');},()=>'',()=>'{',()=>json({status:412,versionId:'known-v',secret:'SECRET_SENTINEL'})]){
   const f=fixture();f.overrides.PUT=fail;const fn=createUploader(args(f)),r=await fn(input(f));unknown(r);unknown(await fn(input(f)));assert.equal(f.calls.length,1);if(r.receipts.writerObservation?.status===412)assert.equal(r.receipts.writerObservation.versionId,'known-v');
  }
- for(const change of [v=>v.versionId=null,v=>v.versionId='null',v=>v.versionId='bad/version',v=>delete v.versionId,v=>v.completeBody=false,v=>v.streamedBytes--,v=>v.streamedSha256=pin('f'),v=>v.mode='SECRET_SENTINEL',v=>v.mode='GOVERNANCE',v=>v.retainUntilEpochMs--]){const f=fixture();alter(f,'PUT',change);unknown(await upload(f));assert.equal(f.calls.length,1);}
+ for(const change of [v=>v.versionId=null,v=>v.versionId='null',v=>v.versionId='bad/version',v=>delete v.versionId,v=>v.completeBody=false,v=>v.streamedBytes--,v=>v.streamedSha256=pin('f'),v=>v.mode='SECRET_SENTINEL',v=>v.mode='GOVERNANCE',v=>v.retainUntilEpochMs=1]){const f=fixture();alter(f,'PUT',change);unknown(await upload(f));assert.equal(f.calls.length,1);}
 });
 test('TLS/endpoint/CA/hostname and redirect observations reject on write and independent read',async()=>{
  for(const change of [v=>v.tls.endpoint='https://evil.invalid',v=>v.tls.caDigest=pin('f'),v=>v.tls.hostname='evil.invalid',v=>v.tls.chainVerified=false,v=>v.tls.hostnameVerified=false,v=>v.tls.redirected=true]){
@@ -90,7 +93,7 @@ test('readback disconnect, truncated/extra/wrong bytes, oversized/empty chunks, 
  for(const change of [r=>{r.body=(async function*(){yield new Uint8Array([1]);throw Error('SECRET_SENTINEL');})();},r=>{r.body={};},r=>{const m=JSON.parse(r.metadataJSON);m.versionId='other-version';r.metadataJSON=json(m);},r=>{const m=JSON.parse(r.metadataJSON);m.contentLength++;r.metadataJSON=json(m);}]){const f=fixture(),u=await upload(f);alter(f,'GET_EXACT_VERSION',change);unknown(await read(f,u.receipts.ack));assert.equal(f.calls.length,2);}
 });
 test('exact-version COMPLIANCE, sufficient retention and immutable bucket configuration required',async()=>{
- for(const [op,change] of [['GET_RETENTION_EXACT_VERSION',v=>v.versionId='other'],['GET_RETENTION_EXACT_VERSION',v=>v.mode='GOVERNANCE'],['GET_RETENTION_EXACT_VERSION',v=>v.retainUntilEpochMs--],['GET_BUCKET_VERSIONING',v=>v.enabled=false],['GET_BUCKET_LOCK_CONFIG',v=>v.defaultDays=29],['GET_BUCKET_LOCK_CONFIG',v=>v.evidenceDigest=pin('f')]]){const f=fixture(),u=await upload(f);alter(f,op,change);const r=await read(f,u.receipts.ack);unknown(r);assert(r.receipts.bodyObservation);assert(f.calls.length<=5);}
+ for(const [op,change] of [['GET_RETENTION_EXACT_VERSION',v=>v.versionId='other'],['GET_RETENTION_EXACT_VERSION',v=>v.mode='GOVERNANCE'],['GET_RETENTION_EXACT_VERSION',v=>v.retainUntilEpochMs=1],['GET_BUCKET_VERSIONING',v=>v.enabled=false],['GET_BUCKET_LOCK_CONFIG',v=>v.defaultDays=29],['GET_BUCKET_LOCK_CONFIG',v=>v.evidenceDigest=pin('f')]]){const f=fixture(),u=await upload(f);alter(f,op,change);const r=await read(f,u.receipts.ack);unknown(r);assert(r.receipts.bodyObservation);assert(f.calls.length<=5);}
 });
 test('strict policy/action/resource/key/endpoint and runtime source/custody expansion fail before transport',async()=>{
  for(const change of [f=>f.p.endpoint='http://example.invalid',f=>f.p.endpoint='https://x.invalid/path',f=>f.p.endpoint='https://u:p@x.invalid',f=>f.p.endpoint='https://x.invalid/%2f',f=>f.p.prefix='../',f=>f.p.uploader.actions.push('s3:ListBucket'),f=>f.p.reader.resource='*',f=>f.p.observer.adminAccess=true,f=>f.p.tls.verifyCertificate=false,f=>f.plan.key='other/key',f=>f.plan.bucket='other-bucket',f=>f.runtime.sourceTree='b'.repeat(40),f=>f.runtime.transport.automaticRetries=1,f=>f.runtime.transport.maxConnections=2,f=>f.runtime.verifier.providerRef=f.runtime.uploader.providerRef,f=>f.runtime.verifier.custodyDigest=f.runtime.uploader.custodyDigest,f=>f.runtime.transport.approvedCaDigest=pin('f')]){const f=fixture();change(f);bind(f);unknown(await upload(f));assert.equal(f.calls.length,0);}
@@ -100,7 +103,7 @@ test('actual injected provider and transport references cannot substitute declar
  const f=fixture(),u=await upload(f);f.verifier.provider=f.uploader.provider;unknown(await read(f,u.receipts.ack));assert.equal(f.calls.length,1);
 });
 test('original anchor/source/body/clock/memory bounds reject before PUT',async()=>{
- for(const change of [f=>f.attempt.originalPlanDigest=pin('f'),f=>f.attempt.originalDeadlineMonotonicMs++,f=>f.attempt.attemptsUsed=1,f=>f.body=new Uint8Array(2),f=>f.body[0]++,f=>f.time.nowEpochMs=1,f=>f.time.nowMonotonicMs=99,f=>f.time.bootDigest=pin('f'),f=>f.time.nowMonotonicMs=f.plan.originalDeadlineMonotonicMs,f=>f.time.nowEpochMs=f.p.validUntilEpochMs,f=>{f.p.stream.memoryBytes=1048576;bind(f);},f=>{f.plan.expectedBytes=f.p.stream.maximumBytes+1;bind(f);},f=>{f.plan.retainUntilEpochMs=f.time.nowEpochMs+30*86400000-1;bind(f);},f=>{f.plan.originalDeadlineMonotonicMs++;bind(f); }]){const f=fixture();change(f);unknown(await upload(f));assert.equal(f.calls.length,0);}
+ for(const change of [f=>f.attempt.originalPlanDigest=pin('f'),f=>f.attempt.originalDeadlineMonotonicMs++,f=>f.attempt.attemptsUsed=1,f=>f.body=new Uint8Array(2),f=>f.body[0]++,f=>f.time.nowEpochMs=1,f=>f.time.nowMonotonicMs=99,f=>f.time.bootDigest=pin('f'),f=>f.time.nowMonotonicMs=f.plan.originalDeadlineMonotonicMs,f=>f.time.nowEpochMs=f.p.validUntilEpochMs,f=>{f.p.stream.memoryBytes=1048576;bind(f);},f=>{f.plan.expectedBytes=f.p.stream.maximumBytes+1;bind(f);},f=>{f.p.retention.clockEvidenceDigest=pin('f');bind(f);},f=>{f.plan.originalDeadlineMonotonicMs++;bind(f); }]){const f=fixture();change(f);unknown(await upload(f));assert.equal(f.calls.length,0);}
 });
 test('regressed clock after possible write is UNKNOWN; ACK/readback never renew original deadline',async()=>{
  const f=fixture();f.overrides.PUT=()=>{f.time.nowEpochMs--;return f.response('PUT');};unknown(await upload(f));assert.equal(f.calls.length,1);
@@ -139,9 +142,9 @@ test('partial independent read keeps known byte/hash receipt; oversized metadata
  const g=fixture(),v=await upload(g);alter(g,'GET_EXACT_VERSION',r=>{r.metadataJSON=' '.repeat(8193);});unknown(await read(g,v.receipts.ack));assert.equal(g.calls.length,2);
  const h=fixture();h.body=new Uint8Array(1025);h.plan.expectedBytes=1025;h.plan.expectedSha256=hash(h.body);bind(h);
  // Synthetic writer response must describe the same larger canary.
- h.overrides.PUT=()=>json({status:200,tls:h.tls(),versionId:'fixture-v1',streamedBytes:1025,streamedSha256:hash(h.body),completeBody:true,mode:'COMPLIANCE',retainUntilEpochMs:h.plan.retainUntilEpochMs});
+ h.overrides.PUT=()=>json({status:200,tls:h.tls(),versionId:'fixture-v1',streamedBytes:1025,streamedSha256:hash(h.body),completeBody:true});
  const w=await upload(h);matched(w);
- h.overrides.GET_EXACT_VERSION=()=>({metadataJSON:json({status:200,tls:h.tls(),versionId:'fixture-v1',contentLength:1025}),body:(async function*(){for(let n=0;n<1025;n++)yield new Uint8Array(1);})()});
+ h.overrides.GET_EXACT_VERSION=()=>({metadataJSON:json({status:200,tls:h.tls(),versionId:'fixture-v1',contentLength:1025,creationUpperBoundEpochMs:100000,creationEvidenceDigest:h.p.retention.creationEvidenceDigest}),body:(async function*(){for(let n=0;n<1025;n++)yield new Uint8Array(1);})()});
  const bad=await read(h,w.receipts.ack);unknown(bad);assert.equal(bad.receipts.bodyObservation.bytes,1024);assert.equal(h.calls.length,2);
 });
 
@@ -156,4 +159,24 @@ test('returned PUT metadata survives post-response clock regression and deadline
   Object.assign(f.time,{nowEpochMs:100000,nowMonotonicMs:101});
   unknown(await fn(input(f)));assert.equal(f.calls.length,1);
  }
+});
+
+test('P3 returned exact-version GET metadata survives clock refusal without acceptance',async()=>{
+ for(const change of [f=>f.time.nowEpochMs--,f=>f.time.nowMonotonicMs=f.plan.originalDeadlineMonotonicMs]){
+  const f=fixture(),u=await upload(f);f.overrides.GET_EXACT_VERSION=()=>{const r=f.response('GET_EXACT_VERSION');change(f);return r;};
+  const r=await read(f,u.receipts.ack);unknown(r);assert(r.receipts.ack);assert.equal(r.receipts.getObservation.versionId,'fixture-v1');assert.equal(r.receipts.getObservation.contentLength,6);assert.equal(f.calls.length,2);
+ }
+});
+
+test('durable receipt handoff failure is UNKNOWN and preserves known ACK without another PUT',async()=>{
+ const f=fixture();f.store.persistResult=async()=>{throw Error('SECRET_SENTINEL');};const fn=createUploader(args(f)),r=await fn(input(f));unknown(r);assert(r.receipts.ack);assert(r.errors.some(e=>e.code==='CUSTODY_UNKNOWN'));unknown(await fn(input(f)));assert.equal(f.calls.length,1);
+ const g=fixture();delete g.store.persistResult;unknown(await upload(g));assert.equal(g.calls.length,0);
+});
+
+test('integrated orchestration persists original claims and receipts through real isolated local stores',async t=>{
+ const f=fixture();const make=stage=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'age72-integrated-'));fs.chmodSync(root,0o700);t.after(()=>fs.rmSync(root,{recursive:true,force:true}));const s=fs.statSync(root);return {root,store:createCustodyStore({root,identity:{dev:s.dev,ino:s.ino,uid:s.uid,gid:s.gid},stage,planJSON:json(f.plan),attemptJSON:json(f.attempt),ownerJSON:json(f.owner)})};};
+ const writer=make('UPLOAD');f.store=writer.store;const u=await upload(f);matched(u);assert.equal(JSON.parse(fs.readFileSync(writer.root+'/receipt.json')).result.receipts.ack.versionId,'fixture-v1');
+ const reader=make('READBACK');f.store=reader.store;const r=await read(f,u.receipts.ack);matched(r);assert.equal(JSON.parse(fs.readFileSync(reader.root+'/receipt.json')).result.receipts.readback.sha256,hash(f.body));
+ assert.equal(f.calls.filter(d=>d.operation==='PUT').length,1);assert.equal(f.calls.length,5);
+ for(const root of [writer.root,reader.root]){assert.deepEqual(fs.readdirSync(root).sort(),['claim.json','receipt.json']);assert(!fs.readFileSync(root+'/receipt.json','utf8').includes('abcdef'));}
 });

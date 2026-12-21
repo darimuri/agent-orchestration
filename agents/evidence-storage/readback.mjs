@@ -1,5 +1,5 @@
-// Stage A only. Injected capabilities are trusted code, never JSON authentication.
-// No selected S3 client/provider exists here. No ambient IO or credential chain.
+// Inert orchestration. Injected capabilities are trusted code, never JSON authentication.
+// The optional concrete SDK provider remains externally unqualified; no ambient IO.
 // OS isolation, effective IAM, TLS implementation, CPU/RSS enforcement and durable
 // nonce custody must be independently qualified before any owner-run live gate.
 import { createHash } from 'node:crypto';
@@ -9,12 +9,12 @@ export const digest = v => createHash('sha256').update(canonical(v)).digest('hex
 export const frozen = v => { if (v && typeof v === 'object') { Object.values(v).forEach(frozen); Object.freeze(v); } return v; };
 const exact = v => ({ exact: v });
 const ref = { providerRef: 'digest', transportRef: 'digest', principalDigest: 'digest', custodyDigest: 'digest' };
-export const RUNTIME_SCHEMA = frozen({ version: exact(1), stage: exact('SOURCE_ONLY'), executionAuthorized: exact(false),
+export const RUNTIME_SCHEMA = frozen({ version: exact(2), stage: exact('SOURCE_ONLY'), executionAuthorized: exact(false),
  sourceCommit: 'oid', sourceTree: 'oid', qualifiedSourceDigest: 'digest',
  uploader: ref, verifier: ref, observer: ref,
  transport: { automaticRetries: exact(0), redirects: exact(false), defaultCredentialChain: exact(false),
   verifyCertificate: exact(true), verifyHostname: exact(true), approvedCaDigest: 'digest',
-  maxConnections: exact(1), maxCalls: exact(5), maxChunkBytes: exact(65536), overheadBytes: exact(1048576),
+  maxConnections: exact(1), maxCalls: exact(5), maxChunkBytes: exact(65536), overheadBytes: exact(33554432),
   isolatedMemoryEnforcement: exact(true), cancellationRequired: exact(true) }
 });
 export function refuse(code) { throw Error(code); }
@@ -36,14 +36,14 @@ export function decoded(raw, schema) {
  let v; try { v = parseContractJSON(raw); } catch { refuse('INVALID_JSON_OR_BOUND'); }
  const errors = inspect(v, schema); if (errors.length) { const e = Error('SCHEMA_REFUSAL'); e.refusals = errors; schemaFailures.add(e); throw e; } return v;
 }
-const CLOCK = { nowEpochMs: 'integer', nowMonotonicMs: 'integer', bootDigest: 'digest' };
-const ATTEMPT = { version: exact(1), originalPlanDigest: 'digest', attemptId: 'digest', nonce: 'digest', bootDigest: 'digest', originalIssuedEpochMs: 'integer', originalIssuedMonotonicMs: 'integer', originalDeadlineMonotonicMs: 'integer', attemptsUsed: exact(0) };
+const CLOCK = { nowEpochMs: 'integer', nowMonotonicMs: 'integer', bootDigest: 'digest', timeEvidenceDigest: 'digest' };
+const ATTEMPT = { version: exact(2), originalPlanDigest: 'digest', attemptId: 'digest', nonce: 'digest', bootDigest: 'digest', originalIssuedEpochMs: 'integer', originalIssuedMonotonicMs: 'integer', originalDeadlineMonotonicMs: 'integer', attemptsUsed: exact(0) };
 export function result(errors = [], receipts = {}) { return frozen({ consistency: errors.length ? 'UNKNOWN_NONACCEPTANCE' : 'MATCHED_UNVERIFIED',
  executionAuthorized: false, remoteQualification: 'UNPROVEN', safeToResend: false,
  observationSource: 'INJECTED_TRANSPORT_UNAUTHENTICATED', errors, receipts,
- blockers: ['NO_SELECTED_OR_AUTHENTICATED_S3_TRANSPORT', 'PROVIDER_TLS_IAM_OS_RESOURCE_AND_DURABLE_ATTEMPT_CUSTODY_UNPROVEN', 'NO_LIVE_QUALIFICATION_OR_AGE70_AUTHORITY'] }); }
+ blockers: ['SELECTED_TRANSPORT_AND_PEER_NOT_EXTERNALLY_QUALIFIED', 'PROVIDER_TLS_IAM_OS_RESOURCE_AND_DURABLE_ATTEMPT_CUSTODY_UNPROVEN', 'NO_LIVE_QUALIFICATION_OR_AGE70_AUTHORITY'] }); }
 export function failure(e, receipts = {}) {
- const allowed = new Set(['INVALID_JSON_OR_BOUND','SCHEMA_REFUSAL','RUNTIME_BINDING','SOURCE_MISMATCH','ORIGINAL_ATTEMPT_MISMATCH','DEADLINE_OR_CLOCK','POLICY_REFUSAL','PLAN_SCOPE','RESOURCE_BOUND','CUSTODY_SUBSTITUTION','ATTEMPT_CONSUMED','TRANSPORT_UNKNOWN','TLS_OBSERVATION','STATUS_UNKNOWN','VERSION_REQUIRED','BODY_MISMATCH','CONFIG_MISMATCH','RETENTION_MISMATCH','RECEIPT_REFUSAL']);
+ const allowed = new Set(['INVALID_JSON_OR_BOUND','SCHEMA_REFUSAL','RUNTIME_BINDING','SOURCE_MISMATCH','ORIGINAL_ATTEMPT_MISMATCH','DEADLINE_OR_CLOCK','POLICY_REFUSAL','PLAN_SCOPE','RESOURCE_BOUND','CUSTODY_SUBSTITUTION','ATTEMPT_CONSUMED','TRANSPORT_UNKNOWN','TLS_OBSERVATION','STATUS_UNKNOWN','VERSION_REQUIRED','BODY_MISMATCH','CONFIG_MISMATCH','RETENTION_MISMATCH','RECEIPT_REFUSAL','CUSTODY_UNKNOWN']);
  return result(schemaFailures.has(e) ? e.refusals : [{ path: 'adapter', code: allowed.has(e?.message) ? e.message : 'TRANSPORT_UNKNOWN' }], receipts);
 }
 // Profile/owner/plan are immutable raw JSON; all syntax and scope checks precede IO.
@@ -62,7 +62,7 @@ export function context(runtimeJSON, profileJSON, ownerJSON, planJSON, attemptJS
  let lastEpoch = initial.nowEpochMs, lastMono = initial.nowMonotonicMs;
  const checkClock = () => {
   const c = decoded(clock(), CLOCK);
-  if (c.bootDigest !== plan.bootDigest || c.nowEpochMs < lastEpoch || c.nowMonotonicMs < lastMono || c.nowEpochMs < plan.issuedEpochMs || c.nowMonotonicMs < plan.issuedMonotonicMs || c.nowMonotonicMs >= plan.originalDeadlineMonotonicMs || plan.originalDeadlineMonotonicMs <= plan.issuedMonotonicMs || plan.originalDeadlineMonotonicMs - plan.issuedMonotonicMs > profile.stream.deadlineMs || c.nowEpochMs >= profile.validUntilEpochMs || plan.retainUntilEpochMs - c.nowEpochMs < profile.retention.minimumDays * 86400000) refuse('DEADLINE_OR_CLOCK');
+  if (c.bootDigest !== plan.bootDigest || c.nowEpochMs < lastEpoch || c.nowMonotonicMs < lastMono || c.nowEpochMs < plan.issuedEpochMs || c.nowMonotonicMs < plan.issuedMonotonicMs || c.nowMonotonicMs >= plan.originalDeadlineMonotonicMs || plan.originalDeadlineMonotonicMs <= plan.issuedMonotonicMs || plan.originalDeadlineMonotonicMs - plan.issuedMonotonicMs > profile.stream.deadlineMs || c.nowEpochMs >= profile.validUntilEpochMs || c.timeEvidenceDigest !== profile.retention.clockEvidenceDigest) refuse('DEADLINE_OR_CLOCK');
   lastEpoch = c.nowEpochMs; lastMono = c.nowMonotonicMs; return c;
  };
  checkClock();
@@ -107,7 +107,7 @@ export function capabilityCheck(capability, expected) {
 export function validateAck(raw, c) {
  const ack = decoded(raw, ACK_SCHEMA); version(ack.versionId);
  const expected = {...binding(c,'uploader'), outcome:'ACKNOWLEDGED', streamedBytes:c.plan.expectedBytes,
-  streamedSha256:c.plan.expectedSha256, completeBody:true, mode:'COMPLIANCE', retainUntilEpochMs:c.plan.retainUntilEpochMs};
+  streamedSha256:c.plan.expectedSha256, completeBody:true};
  for (const [k,v] of Object.entries(expected)) if (ack[k] !== v) refuse('RECEIPT_REFUSAL');
  return frozen(ack);
 }
@@ -128,7 +128,7 @@ export function observation(raw, schema, c) {
  if (v.tls.endpoint !== c.profile.endpoint || v.tls.caDigest !== c.profile.tls.approvedCaDigest || v.tls.hostname !== new URL(c.profile.endpoint).hostname) refuse('TLS_OBSERVATION'); return v;
 }
 export function version(v) { if (typeof v !== 'string' || !/^[A-Za-z0-9._~-]{1,256}$/.test(v) || v === 'null') refuse('VERSION_REQUIRED'); return v; }
-export function binding(c, role) { const p = c.plan, r = c.runtime[role]; return { version: 1, originalPlanDigest: digest(p), profileDigest: p.profileDigest, attemptId: p.attemptId, principalDigest: r.principalDigest, custodyDigest: r.custodyDigest, bucket: p.bucket, key: p.key }; }
+export function binding(c, role) { const p = c.plan, r = c.runtime[role]; return { version: 2, originalPlanDigest: digest(p), profileDigest: p.profileDigest, attemptId: p.attemptId, principalDigest: r.principalDigest, custodyDigest: r.custodyDigest, bucket: p.bucket, key: p.key }; }
 // API: createReadback({runtimeJSON,profileJSON,ownerJSON,verifier,observer,
 // attemptStore,clock}) returns async ({planJSON,attemptJSON,ackJSON}). Each factory
 // is single-use. clock returns bounded raw CLOCK JSON. attemptStore.consume must
@@ -148,16 +148,23 @@ export function createReadback({ runtimeJSON, profileJSON, ownerJSON, verifier, 
  let consumedLocally = false;
  return async ({ planJSON, attemptJSON, ackJSON }) => {
   let c, bodyHash, readBytes=0; const receipts = {};
+  let claimed=false;
+  const finish=async r=>{
+   if(!claimed)return r;
+   try{if(await c.wait(()=>attemptStore.persistResult(JSON.stringify(r),c.signal))!==true)refuse('CUSTODY_UNKNOWN');return r;}
+   catch{return result([...r.errors,{path:'custody',code:'CUSTODY_UNKNOWN'}],r.receipts);}
+  };
   try {
    c = context(runtimeJSON, profileJSON, ownerJSON, planJSON, attemptJSON, clock);
+   if(typeof attemptStore?.consume!=='function'||typeof attemptStore?.persistResult!=='function')refuse('CUSTODY_UNKNOWN');
    capabilityCheck(verifier,c.runtime.verifier); capabilityCheck(observer,c.runtime.observer);
    if (verifier.provider === observer.provider && c.runtime.verifier.providerRef !== c.runtime.observer.providerRef) refuse('CUSTODY_SUBSTITUTION');
    const ack = validateAck(ackJSON,c);
    receipts.ack=ack; if(consumedLocally) refuse('ATTEMPT_CONSUMED'); consumedLocally=true;
-   if(await c.wait(()=>attemptStore.consume(Object.freeze({stage:'READBACK',attemptId:c.plan.attemptId,nonce:c.plan.nonce,originalPlanDigest:c.attempt.originalPlanDigest}),c.signal))!==true)refuse('ATTEMPT_CONSUMED');
-   const get = await c.request(verifier,'verifier','GET_EXACT_VERSION',ack.versionId);
-   receipts.getObservation=knownObservation(get?.metadataJSON);
-   const meta = observation(get?.metadataJSON,{status:{exact:200},versionId:'text',contentLength:'integer'},c);
+   if(await c.wait(()=>attemptStore.consume(Object.freeze({stage:'READBACK',attemptId:c.plan.attemptId,nonce:c.plan.nonce,originalPlanDigest:c.attempt.originalPlanDigest}),c.signal))!==true)refuse('ATTEMPT_CONSUMED');claimed=true;
+   const get = await c.request(verifier,'verifier','GET_EXACT_VERSION',ack.versionId,undefined,
+    returned => { receipts.getObservation=knownObservation(returned?.metadataJSON); });
+   const meta = observation(get?.metadataJSON,{status:{exact:200},versionId:'text',contentLength:'integer',creationUpperBoundEpochMs:'integer',creationEvidenceDigest:'digest'},c);
    if(version(meta.versionId)!==ack.versionId || meta.contentLength!==c.plan.expectedBytes) refuse('BODY_MISMATCH');
    const iterator=get.body?.[Symbol.asyncIterator]?.(); if(!iterator) refuse('BODY_MISMATCH');
    receipts.getObservation={versionId:meta.versionId,contentLength:meta.contentLength,tlsEvidenceDigest:meta.tls.evidenceDigest};
@@ -168,19 +175,19 @@ export function createReadback({ runtimeJSON, profileJSON, ownerJSON, verifier, 
    }
    const sha256=hash.digest('hex'); receipts.bodyObservation={bytes,sha256,completeBody:true}; if(bytes!==c.plan.expectedBytes||sha256!==c.plan.expectedSha256)refuse('BODY_MISMATCH');
    const retention=observation(await c.request(verifier,'verifier','GET_RETENTION_EXACT_VERSION',ack.versionId),{status:{exact:200},versionId:'text',mode:'text',retainUntilEpochMs:'integer'},c);
-   if(retention.versionId!==ack.versionId||retention.mode!=='COMPLIANCE'||retention.retainUntilEpochMs!==c.plan.retainUntilEpochMs)refuse('RETENTION_MISMATCH');
+   if(retention.versionId!==ack.versionId||retention.mode!=='COMPLIANCE'||meta.creationEvidenceDigest!==c.profile.retention.creationEvidenceDigest||meta.creationUpperBoundEpochMs>c.checkClock().nowEpochMs||!Number.isSafeInteger(meta.creationUpperBoundEpochMs+c.profile.retention.minimumDays*86400000)||retention.retainUntilEpochMs<meta.creationUpperBoundEpochMs+c.profile.retention.minimumDays*86400000||retention.retainUntilEpochMs<=c.checkClock().nowEpochMs)refuse('RETENTION_MISMATCH');
    receipts.retentionObservation={versionId:retention.versionId,mode:retention.mode,retainUntilEpochMs:retention.retainUntilEpochMs};
    const ver=observation(await c.request(observer,'observer','GET_BUCKET_VERSIONING'),{status:{exact:200},enabled:{exact:true},evidenceDigest:'digest'},c);
    const lock=observation(await c.request(observer,'observer','GET_BUCKET_LOCK_CONFIG'),{status:{exact:200},enabled:{exact:true},mode:{exact:'COMPLIANCE'},defaultDays:'integer',evidenceDigest:'digest'},c);
    if(lock.defaultDays<c.profile.retention.minimumDays||lock.evidenceDigest!==c.profile.retention.defaultConfigEvidenceDigest)refuse('CONFIG_MISMATCH');
-   const readback={...binding(c,'verifier'),outcome:'COMPLETE_READBACK',versionId:ack.versionId,getMethod:'GET_EXACT_VERSION',retentionMethod:'GET_RETENTION_EXACT_VERSION',bytes,sha256,completeBody:true,mode:retention.mode,retainUntilEpochMs:retention.retainUntilEpochMs,observedEpochMs:c.checkClock().nowEpochMs,tlsEvidenceDigest:meta.tls.evidenceDigest,versioningEvidenceDigest:ver.evidenceDigest,lockConfigEvidenceDigest:lock.evidenceDigest};
+   const readback={...binding(c,'verifier'),outcome:'COMPLETE_READBACK',versionId:ack.versionId,getMethod:'GET_EXACT_VERSION',retentionMethod:'GET_RETENTION_EXACT_VERSION',bytes,sha256,completeBody:true,mode:retention.mode,retainUntilEpochMs:retention.retainUntilEpochMs,creationUpperBoundEpochMs:meta.creationUpperBoundEpochMs,creationEvidenceDigest:meta.creationEvidenceDigest,observedEpochMs:c.checkClock().nowEpochMs,tlsEvidenceDigest:meta.tls.evidenceDigest,versioningEvidenceDigest:ver.evidenceDigest,lockConfigEvidenceDigest:lock.evidenceDigest};
    receipts.configurationObservation={versioningEvidenceDigest:ver.evidenceDigest,lockConfigEvidenceDigest:lock.evidenceDigest};
    receipts.readback=readback;
    const checked=validateStorageReceipt(profileJSON,ownerJSON,planJSON,attemptJSON,ackJSON,JSON.stringify(readback),JSON.stringify(c.checkClock()));
-   return result(checked.errors,receipts);
+   return await finish(result(checked.errors,receipts));
   } catch(e){
    if(bodyHash && !receipts.bodyObservation) receipts.bodyObservation={bytes:readBytes,sha256:bodyHash.digest('hex'),completeBody:false};
-   return failure(e,receipts);
+   return await finish(failure(e,receipts));
   } finally{c?.close();}
  };
 }

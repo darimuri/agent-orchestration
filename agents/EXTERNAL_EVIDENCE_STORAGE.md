@@ -1,213 +1,172 @@
-# External evidence storage contract — AGE #71
+# External evidence storage — AGE #72 Stage B
 
-This independent source-only package defines an inert contract initially intended
-for an owner-managed RustFS S3-compatible store. It implements no client, SDK,
-uploader, CLI, startup registration, storage call, credential handling or runtime
-configuration. It does not select or activate a sink for AGE #13/#70 and grants
-that work no new rights. Existing validators, collector, guardian, IPC and fence
-are unchanged. Every result has executionAuthorized=false, remoteQualification=
-UNPROVEN and safeToResend=false, even for a completely matching synthetic fixture.
+This package is inert source until explicitly called. No import selects an endpoint,
+credentials, root directory, runtime, service or canary. It grants no AGE #70 rights.
+Every result remains executionAuthorized=false, remoteQualification=UNPROVEN and
+safeToResend=false. MATCHED_UNVERIFIED means consistency, never authenticated remote
+storage, independent OS credential custody or durability qualification.
 
-Source basis: darimuri/agent-orchestration at
-`33ced8f5845805e2f6c148b770c1ca2c2d868421`, tree
-`3a2ea2f1b464272430c0d9af2982014abbeb03d5`.
+## Protocol v2 (owner decision otqg3o0tlv6tc429g5pr03yd)
 
-## Source-only API and trust boundary
+All policy/owner/plan/attempt/ACK/readback/runtime versions are 2. Closed schemas
+reject v1 mixing and unknown fields; bounded raw JSON preserves duplicate-key
+provenance. SHA256 integrity references do not authenticate their issuer.
 
-`contract.mjs` imports only established Node crypto hashing. It reads no files,
-stdin, environment, clock, host, endpoint, credential or network. There is no
-ambient configuration or caller-selectable callback. API inputs are raw JSON
-strings; objects/proxies/getters are rejected without invoking them. The closed
-schemas are exported as descriptors: `exact`, `oneOf`, integer, digest, oid and
-text. No optional/unknown property or undeclared action is accepted. Null/absent
-required fields report all missing leaves together. Errors include known paths
-and codes, never supplied values or unknown field names.
+The owner-approved predicate is COMPLIANCE retainUntil >= trustworthy exact-version
+creation-time upper bound + minimumDays (at least30 days), and retainUntil must be
+strictly greater than the trustworthy verification-time upper bound. Safe integer
+arithmetic is required. This replaces v1's30-days-remaining-at-verification promise;
+it does not preserve that stronger remaining-duration guarantee. No retention
+header, policy mutation or renewal implements this change. Bucket default30 days
+is unchanged. Timestamp precision/uncertainty must already be included in supplied
+upper bounds; rounding down is unsafe. If default30 days cannot satisfy qualified
+bounds/precision, stay UNKNOWN; do not silently reduce bounds or mutate retention.
 
-The parser rejects duplicate decoded keys at every level, invalid JSON, lone
-surrogates, non-finite numbers and excessive size/depth/nodes/strings. Limits are
-32768 UTF8 input bytes per JSON argument, depth10, nodes1024, strings2048 bytes.
-Integers must be nonnegative safe integers; digests nonzero lowercase64hex, Git
-source object IDs lowercase40hex. Digests provide structural integrity binding,
-not service authentication, credential independence or remote proof.
+`clock().nowEpochMs` is explicitly a trusted epoch UPPER bound, with a pinned
+`timeEvidenceDigest` matching policy.retention.clockEvidenceDigest. Monotonic time
+is boot-bound and cannot regress or renew the original deadline. The independent
+reader supplies creationUpperBoundEpochMs and creationEvidenceDigest matching the
+owner's pinned qualified creation-evidence method. Actual evidence must bind the
+same bucket/key/version and trustworthy time semantics. An ordinary HTTP Date,
+LastModified field, local pre-PUT time or matching digest alone is not qualified
+creation evidence. Inert templates keep these selections null and fail closed.
 
-```js
-validateStoragePolicy(profileJSON, ownerAnchorJSON, clockJSON)
-validateStorageReceipt(profileJSON, ownerAnchorJSON, planJSON,
-  originalAttemptAnchorJSON, uploaderAckJSON, independentReadbackJSON, clockJSON)
-```
+The immutable pre-PUT plan binds exact source/profile/key/nonce/attempt/bytes/hash
+and retention RULE. It contains no future version or fabricated retention date.
+Durable consumption must precede the single PUT. Writer ACK binds actual streamed
+bytes/hash/version/TLS observation only; it is not retention or storage proof.
+Independent exact-version GET computes full byte count/SHA256; exact-version
+retention and bucket versioning/default-lock observations are separate calls.
+No HEAD/ETag/default-lock substitute is accepted for exact-version byte/retention
+readback. No circular receipt is fabricated to validate the ACK.
 
-A matching result is MATCHED_UNVERIFIED; any refusal is UNKNOWN_NONACCEPTANCE.
-These are source consistency classifications, never storage acceptance or an
-execution grant. Caller-supplied labels/digests do not authenticate RustFS, prove
-WORM or replace an independent verifier. There is intentionally no verified=true
-field. The caller must independently authenticate the original owner/attempt
-anchors, clock and external records through a separately approved adapter.
+## Transport and custody boundary
 
-## Inert example and owner selections
+`createUploader({runtimeJSON,profileJSON,ownerJSON,uploader,attemptStore,clock})`
+returns async({planJSON,attemptJSON,body:Uint8Array}). `createReadback` instead
+receives verifier/observer capabilities and returns async({planJSON,attemptJSON,
+ackJSON}). Each factory is single-use. Capabilities carry providerRef/transportRef
+and principal/custody references, never JSON credential values. Caller supplies
+independent role capabilities; separate objects do not prove separate OS custody.
 
-`profile.example.json` contains no usable endpoint, CA, prefix, credential or
-principal. Its bucket name `agent-orchestration-evidence` is owner-reported only,
-not independently qualified. Numeric defaults are conservative source-policy
-choices: COMPLIANCE30 days, maximum131072 stream bytes, memory64MiB and deadline60s.
-The example is rejected for all its required UNKNOWNs. Do not replace these with
-estimates or put secret material into fields intended as digest references.
+The exact HTTPS origin, approved CA digest, bucket, safe prefix and final derived
+object key are closed inputs. Uploader has only PutObject on that final key;
+verifier has only GetObjectVersion/GetObjectRetention on that key/version;
+observer has only versioning/lock-config reads on that bucket. No root/admin,
+list/delete/copy/multipart/overwrite/ACL/retention/policy API is allowed. Effective
+IAM and OS access controls require separate owner evidence, not flags or labels.
 
-Actual endpoint, bucket/prefix approval, TLS CA and custodian, principal/custody
-and policy evidence, qualified source version, owner approval evidence and policy
-expiry remain later owner selections. No owner home path, artifact, live store
-or credential has been inspected by this task. Prior owner-reported successful
-uploads, retention, restart/migration and locked NAS snapshots remain
-OWNER_REPORTED until independently attributed evidence is handed off safely.
+One conditional PUT (`If-None-Match:*`), fixed content length and known SHA256;
+then at most4 independent read/config calls. No retries, new-key resend, restart
+resume, cleanup, redirects, HTTP fallback or endpoint discovery. All headers,
+errors, bodies, chunks, calls, connections and memory overhead need finite bounds.
+JS promises cannot interrupt synchronous CPU/fsync or enforce process RSS; a
+qualified external watchdog/filesystem/resource domain remains required.
 
-## Endpoint, key, TLS and permission policy
+Returned PUT and GET metadata is captured through a bounded sanitizing hook BEFORE
+post-response clock/deadline refusal. Such a receipt is reconciliation information,
+not acceptance. Partial/lost response, malformed version, byte/hash/time/retention
+mismatch or custody uncertainty is UNKNOWN/no automatic resend. Retain original
+plan/anchor and all known sanitized observations under approved custody. A failed
+or timed-out write does not prove the object was not created. Only separately
+reviewed owner reconciliation may resolve that uncertainty.
 
-Endpoint must be the exact canonical HTTPS origin: no URL userinfo, query,
-fragment, encoded path, backslash, non-root path, redirect, HTTP fallback or
-endpoint override. Certificate-chain and hostname verification are mandatory.
-The profile pins the approved CA digest and separate CA custodian reference; it
-does not read/install CA material. Future adapter must verify actual TLS peer
-chain/hostname against that approved custody, not merely repeat a profile value.
-A mismatch or TLS failure terminates the attempt without fallback.
+## Source gates and later owner gates
 
-Bucket is a conservative lowercase3–63 character alphanumeric/hyphen name.
-Prefix is at most256 characters, nonempty safe segments with one trailing slash;
-no traversal, empty/dot segments, wildcards, URL encoding or backslash. The single
-allowed key is exactly `prefix + attemptId + '.evidence'`. No arbitrary key or
-bucket is accepted, including one outside the approved prefix. The independent
-owner anchor pins the entire canonical profile plus endpoint/bucket/prefix/CA,
-uploader/reader principal and custody references, and original policy expiry.
-Passing a forged matching anchor does not make it owner-authenticated.
+G1 versions the protocol/evidence and closes GET-metadata P3. G2 supplies bounded
+create-only original authority/attempt/receipt storage and failure tests. G3 pins
+AWS SDK v3 client/Node handler with explicit endpoint/CA/credentials/region/addressing,
+one actual PUT dispatch guard and no ambient credential chain, then integrated
+source review. Acquisition is limited to owner-approved exact pins and transitive
+lock graph; lifecycle scripts/audit/funding lookups are disabled. No SDK option or
+synthetic response establishes server conditional-create support.
 
-| Logical role | Exact allowed actions | Resource restriction |
-|---|---|---|
-| uploader | s3:PutObject | exactly the immutable plan object |
-| independent reader/verifier | s3:GetObjectVersion, s3:GetObjectRetention | same object and exact versionId |
-| configuration observer (may share reader custody) | s3:GetBucketObjectLockConfiguration, s3:GetBucketVersioning | exact approved bucket only |
+Development verification uses pure protocol fixtures, disposable local custody
+roots/subprocesses and SDK serialization against a no-socket handler. Existing
+preflight/qualification pure regressions remain applicable. Synthetic TLS and
+fault tests do not qualify real TLS, OS isolation, crash/power-loss or server
+behavior. Exact SHA/tree/lock/test logs and independent review are required.
 
-These are logical allowlists, not an IAM policy generator. There is no wildcard
-privilege: a future adapter must scope each upload authorization to the exact
-planned object, not broadly grant prefix-star rights. Uploader principal **and**
-runtime credential custodian must differ from reader and configuration observer.
-Different labels alone do not establish separate runtime credential custody.
-Effective IAM policies, credential isolation and independent readback require
-external verification. Root/admin access flags must be false, but those flags
-alone do not prove the actual principal lacks admin privileges.
+After accepted source, owner must separately qualify stable HTTPS+CA and complete
+proxy/backend trust, final-key effective IAM, independent credential providers,
+clock/creation evidence, durable filesystem/resources and exact RustFS version's
+conditional-create/version/signing/checksum/retention semantics. No credential or
+RustFS access, runtime installation, CA/IAM/retention mutation, collision test,
+canary, publication, Ready, merge or deployment is implied. A single canary needs
+its own sealed finite approval. API COMPLIANCE cannot protect against host root,
+volume deletion, clock manipulation or snapshot rollback; never claim otherwise.
 
-No delete/version-delete, retention shortening/change, governance bypass, bucket
-policy/admin operation, listing, multipart, copy, overwrite or extra action is
-allowed. Conditional create must be `If-None-Match:*` (a create-if-absent header,
-not a wildcard IAM privilege). The actual server must independently demonstrate
-that conditional-create semantics are enforced; no RustFS compatibility is
-assumed here. If an eventual SDK/adapter requires additional actions or cannot
-honor this protocol, stop for explicit protocol review rather than widening it.
+## Durable custody implementation (G2)
 
-## Lifecycle without circular requirements
+createCustodyStore receives an explicitly pre-provisioned private per-authority
+root, pinned dev/ino/uid/gid, UPLOAD or READBACK stage and independently supplied
+original plan/attempt/owner JSON. Nothing creates a production root. Linux held
+directory descriptors and fixed filenames prevent caller-selected key paths.
+claim.json is exclusively created and its directory synced before filling it;
+any partial marker therefore blocks future consumption. Original control records
+are bounded32KiB, written fully, file-synced, read back, closed and directory-synced
+before a claim succeeds. Two processes compete for the same create-only claim.
+A distinct readback-owned root/stage is required; it cannot grant upload rights.
 
-1. **Pre-upload policy**: validate the profile against an independently retained
-   owner anchor and supplied clock. It requires prior TLS/default-lock/identity
-   policy/source/owner-approval evidence references, not the result of its own
-   future upload. A policy must be unexpired and COMPLIANCE minimum30 days.
-2. **Immutable original plan**: before any PUT, establish a plan with profile
-   digest, source commit/tree, unique attempt/nonce/boot, exact bucket/key,
-   expected stream length and SHA256, issued epoch/monotonic times, original
-   deadline, retain-until, one attempt/no retry and conditional-create header.
-   An independent original-attempt anchor pins its digest and original identity,
-   issued times/deadline and attemptsUsed=0. No versionId/ACK/readback is required
-   in the pre-upload plan: those do not exist yet.
-3. **Single bounded stream**: future adapter streams once without local raw spool,
-   retries or restart resume. It must enforce whole-graph memory and deadline
-   bounds and account the complete source stream's bytes/SHA256. Source contract
-   hard limits: stream4MiB, memory64MiB, deadline60000ms. Profile may choose tighter
-   positive limits. No implementation here allocates or uploads evidence bodies.
-4. **Writer ACK**: after upload, its record binds originalPlanDigest/profile/
-   attempt, writer principal/custody, bucket/key/versionId, complete streamed
-   length/SHA256, mode/retain-until and TLS evidence. This is a writer statement,
-   not independent storage confirmation. ETag is not SHA256 and is not accepted
-   as a digest substitute or extra field.
-5. **Independent readback**: separate credential custody performs GET of the exact
-   object version, computes full remote-body bytes/SHA256, and queries retention
-   for the **same exact version**. Record also binds profile/plan/attempt,
-   reader/custody, bucket/key/version, complete-body flag, COMPLIANCE mode,
-   retain-until, observed epoch and TLS/versioning/lock-config evidence. Merely
-   HEAD/default bucket retention or matching writer digest is insufficient.
-6. **Pure receipt comparison**: both records must agree with the original plan
-   and profile and with each other's non-null, conservative opaque version ID.
-   Currently allowed versionId syntax is1–256 URL-safe alphanumeric/._~- and not
-   the literal null version. A deployment with other IDs needs reviewed protocol
-   encoding, not silent substitution. All data remains MATCHED_UNVERIFIED until
-   actual adapter/service/custody evidence is independently authenticated.
+persistResult accepts only a bounded sanitized projection and creates receipt.json
+once. Raw body/exception text/unknown receipt types are never stored. The adapter
+awaits this handoff inside the original deadline. On a late/failed handoff it
+returns UNKNOWN/CUSTODY_UNKNOWN with known observations still in memory, never
+claims durable receipt delivery, and never renews the operation deadline or
+resends. Owner reconciliation must preserve those returned observations under
+separately approved custody. Failed creates/syncs/readback/close are never repaired.
+No stale marker cleanup, reset, overwrite, resume or rollback adoption exists.
 
-The exact version must still have at least the profile's minimum30 days remaining
-at the supplied verification epoch. A default bucket setting alone is not
-retention evidence. A future plan should allow sufficient margin for readback;
-no deadline/retain-until refresh or retention-shortening API exists here. Epoch
-inputs require independently qualified time; monotonic deadlines are boot-bound.
-Clock regression, boot mismatch, policy expiry or elapsed original deadline
-refuses. No hidden aggregate CPU limit is invented.
+Injected filesystem/checkpoint capabilities exist for disposable fault tests only.
+The store trusts prepared root identity/authority and local filesystem fsync
+semantics; hostile same-UID/root replacement, rollback and blocked synchronous IO
+require independent OS custody/watchdog evidence. Root provisioning and recovery
+are separate owner operations; test cleanup removes disposable test roots only.
 
-Canonical hashes use UTF8 JSON, recursively sorted object keys, original array
-order, no whitespace; values are validated before hashing. ProfileDigest covers
-only policy; originalPlanDigest covers only the immutable pre-upload plan. ACK
-and readback subsequently reference that digest, so no result hashes itself or
-requires a future versionId in its own plan. Original-anchor and durable
-attempt/nonce consumption custody are external. A pure deterministic function
-cannot detect an identical-input replay or prove an anchor was independently
-retained. It never consumes a claim, creates a second store or grants resend.
+## Pinned SDK capability (G3)
 
-## Failure, custody and threat limits
+The isolated private ESM package pins @aws-sdk/client-s33.1194.0 and
+@smithy/node-http-handler4.14.2, including the complete integrity-locked transitive
+graph. Node22.23.3/npm10.9.9 are the reviewed development versions. Reproduce with
+`npm ci --offline --ignore-scripts --no-audit --no-fund` using an independently
+approved complete cache; no install-time credential or endpoint discovery occurs.
+Run `npm test` in agents/evidence-storage for the complete evidence package.
 
-Lost reply, partial body, missing version/retention/TLS evidence, nonzero or
-unknown outcome, readback failure/disagreement, bytes/SHA mismatch, short retention,
-expired deadline or changed original binding => UNKNOWN/nonacceptance, with
-safeToResend=false. Preserve all already known remote ACK/readback/partial-object
-receipts under approved custody. This API leaves its inputs unchanged and does
-not write a spool or delete partial records. Do not infer that an unacknowledged
-write failed or that a new key/nonce makes a resend safe. Reconciliation or any
-new attempt requires separately reviewed owner authorization, never automatic
-retry, listing, overwrite, copy, delete or retention change.
+createAwsCapability receives closed PROVIDER_SCHEMA configJSON, explicit approved
+CA bytes, an explicit role-specific async credentials function, the qualified
+clock capability and (for GET) a separately qualified creationEvidence capability.
+No environment/default credential chain is used. The credentials function is
+trusted code and must itself obey custody/deadline/no-discovery rules. The factory
+returns opaque provider and transport objects plus destroy(); it never returns
+credentials. Configuration pins the canonical HTTPS origin/port, region, path
+addressing, final bucket/key, role/provider/custody/CA digests, expected bytes/hash,
+clock/creation evidence digests, boot and original monotonic validity interval.
+It performs no startup network IO. Every request must match that configuration.
 
-RustFS API-level COMPLIANCE/WORM is not protection against a Synology/host root
-operator deleting the service, bucket backing volume, disks or snapshots, rolling
-back storage state, modifying clocks or replacing server/runtime. Snapshot
-retention and backup independence, trusted time, crash/power-loss durability,
-restart/migration consistency and administrative control separation require
-independent evidence at the actual deployment/version. API denial in an
-owner-reported test is not proof against root/volume deletion or rollback. No
-production durability, live readiness or hostile-admin qualification is claimed.
+The actual SDK serializer/signing stack is used with maxAttempts1, fixed content
+length and checksum, explicit configuration and a handler-level single-dispatch
+guard. Uploader permits one conditional PutObject only. Verifier permits exact
+VersionId GetObject and GetObjectRetention; observer permits only versioning and
+lock-configuration reads. No list/head/copy/multipart/delete/retention mutation is
+implemented. PUT acknowledgment proves neither retention nor durable storage.
+Creation evidence is explicitly bound to bucket/key/version and the approved
+creation-method digest; Date or LastModified is never promoted to that evidence.
 
-## One future runtime integration unit — not authorized now
+The default Node handler uses a private HTTPS agent, explicit CA/hostname checking,
+one connection, no redirects and the original finite deadline. PUT requires the
+request stream finish observation; ambiguous/early replies retain only bounded
+status/version observations. Responses have8KiB header/control-body bounds,
+64KiB chunk and1024-chunk limits, expected full GET byte bounds, and XML entity/DTD
+refusal before SDK collection. Abort/destroy releases handler resources; GET holds
+the deadline until its stream closes. Known observations remain nonaccepting on
+TLS/deserialization failure. SDK exceptions/headers are never returned or logged.
 
-Only after this source contract's independent review and owner selection of exact
-endpoint/bucket/prefix, CA custody, runtime artifact pins, separate principals,
-conditional-create/version/retention semantics, clock/attempt custody, retention
-and evidence handling, propose one finite adapter unit. Proposed future paths:
-
-- NEW `agents/evidence-storage/adapter.mjs`: injected approved transport and
-  credential-provider references, exact protocol dispatch, no ambient defaults.
-- NEW `agents/evidence-storage/readback.mjs`: independent credential custody,
-  exact-version GET/hash/retention verification and bounded reconciliation report.
-- NEW `agents/scripts/external-evidence-adapter.test.mjs`: synthetic transport,
-  partial/disconnect/TLS/conditional-create/retention/version/custody failures.
-- NEW `agents/evidence-storage/runtime-profile.example.json`: inert deployment
-  selection template; never credentials or usable endpoint defaults.
-
-That is a proposal, not a write/network allowlist granted by this commit. Any SDK,
-new dependency, other path, IAM action, multipart/copy/list/overwrite protocol,
-CA installation, Compose/env/service/runtime change, credential issuance/access,
-network activation or even canary upload requires a later explicit owner review
-and bounded approval. Live production upload is a separate approval gate after
-qualification; no AGE #70 linkage is implicit. Stop instead of expanding scope.
-
-## Synthetic verification
-
-The new Node test file exercises pure prepolicy vs postreceipt lifecycle, closed
-schema/duplicates/bounds, HTTPS/CA/endpoint/prefix/key attacks, privilege/custody
-substitution, exact-version GET and COMPLIANCE/length/SHA disagreements, clocks,
-partial/lost reply and permanent no-resend result. Tests recompute synthetic
-owner/plan integrity fields where appropriate so structural digest mismatch
-cannot mask semantic checks. Synthetic .invalid URLs and opaque principals are
-only test fixtures, never selected deployment values. No external RustFS, owner
-artifact, credential, host probe or network connection is used. Safe integrated
-suite also runs existing pure preflight and qualification validators unchanged;
-it does not run disabled collectors, arbitrary repository scripts or host tests.
-Full deployment/CI/package claims require their own attributed evidence.
+The32MiB overhead admission reserve plus two payload buffers and two chunks is a
+conservative source limit, not measured/enforced process RSS. Synchronous signing,
+DNS, filesystem stalls and process memory still require the external watchdog and
+resource domain. The optional trusted testHandler replaces the Node transport for
+no-socket serializer tests; its observationSource is SYNTHETIC_SDK_HANDLER and its
+TLS assertions cannot qualify a real peer. This suite tests the actual pinned SDK
+against synthetic responses and disposable real local custody, without performing
+TLS handshakes, network requests or RustFS effects. Node handler TLS, effective IAM,
+OS custody, power-loss durability and server conditional-create remain UNPROVEN.

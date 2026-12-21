@@ -12,18 +12,18 @@ function filled(s) {
  return Object.fromEntries(Object.entries(s).map(([k,v]) => [k,filled(v)]));
 }
 function bindPolicy(f) {
- const p=f.p;f.owner={version:1,profileDigest:hash(p),endpoint:p.endpoint,bucket:p.bucket,prefix:p.prefix,caDigest:p.tls.approvedCaDigest,uploaderPrincipalDigest:p.uploader.principalDigest,uploaderCustodyDigest:p.uploader.custodyDigest,readerPrincipalDigest:p.reader.principalDigest,readerCustodyDigest:p.reader.custodyDigest,originalValidityEpochMs:p.validUntilEpochMs};return f;
+ const p=f.p;f.owner={version:2,profileDigest:hash(p),endpoint:p.endpoint,bucket:p.bucket,prefix:p.prefix,caDigest:p.tls.approvedCaDigest,uploaderPrincipalDigest:p.uploader.principalDigest,uploaderCustodyDigest:p.uploader.custodyDigest,readerPrincipalDigest:p.reader.principalDigest,readerCustodyDigest:p.reader.custodyDigest,originalValidityEpochMs:p.validUntilEpochMs};return f;
 }
 function bindPlan(f) {
  const {p,plan}=f, d=hash(plan);
- f.attempt={version:1,originalPlanDigest:d,attemptId:plan.attemptId,nonce:plan.nonce,bootDigest:plan.bootDigest,originalIssuedEpochMs:plan.issuedEpochMs,originalIssuedMonotonicMs:plan.issuedMonotonicMs,originalDeadlineMonotonicMs:plan.originalDeadlineMonotonicMs,attemptsUsed:0};
- f.ack={...filled(ACK_SCHEMA),originalPlanDigest:d,profileDigest:hash(p),attemptId:plan.attemptId,principalDigest:p.uploader.principalDigest,custodyDigest:p.uploader.custodyDigest,bucket:plan.bucket,key:plan.key,versionId:'synthetic-version-1',streamedBytes:plan.expectedBytes,streamedSha256:plan.expectedSha256,mode:'COMPLIANCE',retainUntilEpochMs:plan.retainUntilEpochMs};
- f.readback={...filled(READBACK_SCHEMA),originalPlanDigest:d,profileDigest:hash(p),attemptId:plan.attemptId,principalDigest:p.reader.principalDigest,custodyDigest:p.reader.custodyDigest,bucket:plan.bucket,key:plan.key,versionId:'synthetic-version-1',bytes:plan.expectedBytes,sha256:plan.expectedSha256,mode:'COMPLIANCE',retainUntilEpochMs:plan.retainUntilEpochMs,observedEpochMs:f.clock.nowEpochMs};return f;
+ f.attempt={version:2,originalPlanDigest:d,attemptId:plan.attemptId,nonce:plan.nonce,bootDigest:plan.bootDigest,originalIssuedEpochMs:plan.issuedEpochMs,originalIssuedMonotonicMs:plan.issuedMonotonicMs,originalDeadlineMonotonicMs:plan.originalDeadlineMonotonicMs,attemptsUsed:0};
+ f.ack={...filled(ACK_SCHEMA),originalPlanDigest:d,profileDigest:hash(p),attemptId:plan.attemptId,principalDigest:p.uploader.principalDigest,custodyDigest:p.uploader.custodyDigest,bucket:plan.bucket,key:plan.key,versionId:'synthetic-version-1',streamedBytes:plan.expectedBytes,streamedSha256:plan.expectedSha256};
+ f.readback={...filled(READBACK_SCHEMA),originalPlanDigest:d,profileDigest:hash(p),attemptId:plan.attemptId,principalDigest:p.reader.principalDigest,custodyDigest:p.reader.custodyDigest,bucket:plan.bucket,key:plan.key,versionId:'synthetic-version-1',bytes:plan.expectedBytes,sha256:plan.expectedSha256,mode:'COMPLIANCE',retainUntilEpochMs:100000+31*86400000,creationUpperBoundEpochMs:100000,creationEvidenceDigest:p.retention.creationEvidenceDigest,observedEpochMs:f.clock.nowEpochMs};return f;
 }
 function fixture() {
  const p=filled(PROFILE_SCHEMA);p.endpoint='https://evidence.example.invalid';p.bucket='agent-orchestration-evidence';p.prefix='synthetic/';p.retention.minimumDays=30;p.stream={...p.stream,maximumBytes:131072,memoryBytes:67108864,deadlineMs:60000};p.validUntilEpochMs=9000000000;p.reader.principalDigest=pin('b');p.reader.custodyDigest=pin('c');p.observer.principalDigest=pin('b');p.observer.custodyDigest=pin('c');
- const f={p,clock:{nowEpochMs:100000,nowMonotonicMs:101,bootDigest:pin('d')}};bindPolicy(f);
- f.plan={...filled(PLAN_SCHEMA),profileDigest:hash(p),attemptId:pin('e'),nonce:pin('f'),bootDigest:f.clock.bootDigest,bucket:p.bucket,key:p.prefix+pin('e')+'.evidence',expectedBytes:6,expectedSha256:createHash('sha256').update('abcdef').digest('hex'),issuedEpochMs:99999,issuedMonotonicMs:100,originalDeadlineMonotonicMs:60100,retainUntilEpochMs:100000+31*86400000};return bindPlan(f);
+ const f={p,clock:{nowEpochMs:100000,timeEvidenceDigest:pin('a'),nowMonotonicMs:101,bootDigest:pin('d')}};bindPolicy(f);
+ f.plan={...filled(PLAN_SCHEMA),profileDigest:hash(p),attemptId:pin('e'),nonce:pin('f'),bootDigest:f.clock.bootDigest,bucket:p.bucket,key:p.prefix+pin('e')+'.evidence',expectedBytes:6,expectedSha256:createHash('sha256').update('abcdef').digest('hex'),issuedEpochMs:99999,issuedMonotonicMs:100,originalDeadlineMonotonicMs:60100};return bindPlan(f);
 }
 const policy=f=>validateStoragePolicy(json(f.p),json(f.owner),json(f.clock));
 const receipt=f=>validateStorageReceipt(...[f.p,f.owner,f.plan,f.attempt,f.ack,f.readback,f.clock].map(json));
@@ -81,7 +81,7 @@ test('immutable original plan/attempt and deadlines prevent receipt substitution
  const j=fixture();j.plan.originalDeadlineMonotonicMs=60101;bindPlan(j);has(receipt(j),'DEADLINE_EXPIRED_OR_RENEWED');
 });
 test('ACK and independent exact-version body/retention readback must both agree',()=>{
- for(const change of [f=>f.readback.versionId='other-version',f=>f.readback.bytes++,f=>f.readback.sha256=pin('f'),f=>f.ack.streamedBytes--,f=>f.ack.streamedSha256=pin('f'),f=>f.readback.mode='GOVERNANCE',f=>f.readback.retainUntilEpochMs--,f=>f.readback.principalDigest=f.p.uploader.principalDigest]){const f=fixture();change(f);assert(receipt(f).errors.length>0);}
+ for(const change of [f=>f.readback.versionId='other-version',f=>f.readback.bytes++,f=>f.readback.sha256=pin('f'),f=>f.ack.streamedBytes--,f=>f.ack.streamedSha256=pin('f'),f=>f.readback.mode='GOVERNANCE',f=>f.readback.retainUntilEpochMs=1,f=>f.readback.principalDigest=f.p.uploader.principalDigest]){const f=fixture();change(f);assert(receipt(f).errors.length>0);}
  const f=fixture();f.readback.versionId='null';has(receipt(f),'EXACT_VERSION_REQUIRED');
  const g=fixture();g.readback.getMethod='HEAD';has(receipt(g),'FORBIDDEN_POLICY_EXPANSION');
  const h=fixture();h.readback.ETag=h.plan.expectedSha256;has(receipt(h),'UNKNOWN_PROPERTY');
@@ -95,7 +95,7 @@ test('lost reply/partial stream/failed readback remain UNKNOWN and NEVER infer s
 test('clock/expiry and exact-version remaining retention failures are independent of original hash checks',()=>{
  for(const change of [f=>f.clock.nowMonotonicMs=60100,f=>f.clock.nowMonotonicMs=99,f=>f.clock.nowEpochMs=99998]){const f=fixture();change(f);has(receipt(f),'DEADLINE_EXPIRED_OR_RENEWED');}
  const f=fixture();f.clock.bootDigest=pin('f');has(receipt(f),'CLOCK_BOOT_MISMATCH');
- const g=fixture();g.plan.retainUntilEpochMs=g.clock.nowEpochMs+30*86400000-1;bindPlan(g);has(receipt(g),'INSUFFICIENT_REMAINING_RETENTION');
+ const g=fixture();g.readback.retainUntilEpochMs=g.readback.creationUpperBoundEpochMs+30*86400000-1;has(receipt(g),'INSUFFICIENT_CREATION_RETENTION_OR_EXPIRED');
  const h=fixture();h.clock.nowEpochMs=h.p.validUntilEpochMs;has(policy(h),'POLICY_EXPIRED');
  const j=fixture();j.readback.observedEpochMs=j.clock.nowEpochMs+1;has(receipt(j),'READBACK_CLOCK_MISMATCH');
 });
@@ -106,4 +106,13 @@ test('unsafe/missing/extra evidence rejected; inputs immutable and malformed rec
 test('contract has no storage client, process/IO/clock/environment/network discovery or registration',()=>{
  const src=fs.readFileSync(new URL('../evidence-storage/contract.mjs',import.meta.url),'utf8');assert(!/from ['"]node:(fs|child_process|net|http|https|os)['"]|process\.|Date\.|performance\.|fetch\(|console\./.test(src));
  assert.deepEqual([...src.matchAll(/import .* from ['"]([^'"]+)/g)].map(x=>x[1]),['node:crypto']);
+});
+
+test('v2 creation-upper-bound retention permits less than30days remaining but never expiry/unknown time or v1 mixing',()=>{
+ const f=fixture();f.readback.retainUntilEpochMs=100000+30*86400000;f.clock.nowEpochMs=100001;assert.deepEqual(receipt(f).errors,[]);
+ f.clock.nowEpochMs=f.readback.retainUntilEpochMs;has(receipt(f),'INSUFFICIENT_CREATION_RETENTION_OR_EXPIRED');
+ for(const change of [f=>f.readback.creationEvidenceDigest=pin('f'),f=>f.readback.creationUpperBoundEpochMs=f.readback.observedEpochMs+1]){const g=fixture();change(g);has(receipt(g),'CREATION_EVIDENCE_REQUIRED');}
+ const g=fixture();g.clock.timeEvidenceDigest=pin('f');has(receipt(g),'CLOCK_EVIDENCE_MISMATCH');
+ const h=fixture();h.ack.version=1;assert(receipt(h).errors.length);const j=fixture();j.ack.mode='COMPLIANCE';has(receipt(j),'UNKNOWN_PROPERTY');
+ const k=fixture();k.readback.creationUpperBoundEpochMs=Number.MAX_SAFE_INTEGER;k.readback.observedEpochMs=Number.MAX_SAFE_INTEGER;assert(receipt(k).errors.some(e=>e.code==='INSUFFICIENT_CREATION_RETENTION_OR_EXPIRED'));
 });
