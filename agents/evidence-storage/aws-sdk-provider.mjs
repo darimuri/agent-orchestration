@@ -1,6 +1,7 @@
 // Concrete pinned SDK binding. Import performs no IO; calling request is an
 // explicit capability effect and requires separately approved runtime authority.
 import https from 'node:https';
+import net from 'node:net';
 import tls from 'node:tls';
 import {Readable} from 'node:stream';
 import {performance} from 'node:perf_hooks';
@@ -22,7 +23,7 @@ const encodePath=s=>s.split('/').map(encodeURIComponent).join('/');
 const quiet=frozen({trace(){},debug(){},info(){},warn(){},error(){}});
 // testHandler is trusted code for disconnected serializer tests ONLY. Its TLS
 // assertions remain SYNTHETIC; callers cannot mistake it for an authenticated peer.
-export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler}) {
+export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler,testHooks}) {
  const c=frozen(decoded(configJSON,PROVIDER_SCHEMA)),u=new URL(c.endpoint);
  if(u.protocol!=='https:'||u.origin!==c.endpoint||u.username||u.password||/[\\%]/.test(c.endpoint)||!u.hostname||!/^[-a-z0-9]+$/.test(c.region)||!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.bucket)||!c.key.split('/').every(x=>/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/.test(x)&&x!=='.'&&x!=='..'))fail();
  if(!(caBytes instanceof Uint8Array)||!caBytes.length||caBytes.length>65536||bytesHash(caBytes)!==c.caDigest||typeof credentials!=='function'||typeof clock!=='function'||!c.expectedBytes||c.expectedBytes>4194304||c.memoryBytes>67108864||c.memoryBytes<SDK_OVERHEAD_BYTES+2*c.expectedBytes+131072)fail();
@@ -33,7 +34,57 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
  const provider=frozen({providerRef:c.providerRef,principalDigest:c.principalDigest,custodyDigest:c.custodyDigest});
  let usedPut=false,calls=0,busy=false,dead=false,cachedCredentials;
  const active=new Set();
- async function request(d,{signal,body,provider:presented}={}) {
+ const lifecycles=new WeakMap();
+ function begin(signal,onUnknown) {
+  const token=Object.freeze(Object.assign(function opaqueLifecycle(){fail();},{toJSON(){fail();}}));
+  let resolve;
+  const s={used:false,attempts:0,connected:0,closed:0,dispatches:0,ended:false,cleanup:false,body:false,unknown:false,settled:false,sockets:new Set(),promise:new Promise(r=>{resolve=r;})};
+  s.finish=()=>{
+   if(s.settled)return;
+   if(performance.now()>=realDeadline)s.unknown=true;
+   if(s.unknown||(s.ended&&s.cleanup&&s.body&&s.closed===s.sockets.size)) {
+    s.settled=true;clearTimeout(s.timer);if(signal instanceof AbortSignal)signal.removeEventListener('abort',s.abort);
+    resolve(Object.freeze({version:1,state:s.unknown?'UNKNOWN':'TERMINAL',socketAttempts:s.attempts,connected:s.connected,closed:s.closed,dispatches:s.dispatches,synthetic:!!(testHandler||testHooks)}));
+   }
+  };
+  s.poison=()=>{s.unknown=true;dead=true;try{onUnknown?.();}catch{}s.finish();};
+  s.timer=setTimeout(s.poison,Math.max(0,Math.min(60000,realDeadline-performance.now())));
+  s.abort=s.poison;if(signal instanceof AbortSignal)signal.addEventListener('abort',s.abort,{once:true});
+  lifecycles.set(token,s);return {token,s};
+ }
+ function observe(s,socket,raw) {
+  if(!socket||typeof socket.on!=='function'||s.sockets.has(socket)||socket.closed===true){s.poison();fail();}
+  s.sockets.add(socket);let closed=false,connected=false;
+  if(raw)socket.on('connect',()=>{if(closed||connected||s.settled){s.poison();return;}connected=true;s.connected++;});
+  socket.on('close',()=>{if(closed||s.settled){s.poison();return;}closed=true;s.closed++;s.finish();});
+  socket.on('error',()=>{});
+ }
+ function ownedAgent(s) {
+  const agent=new https.Agent({ca,rejectUnauthorized:true,checkServerIdentity:(name,cert)=>name===u.hostname?tls.checkServerIdentity(name,cert):Error('TLS_IDENTITY'),servername:u.hostname,keepAlive:false,maxSockets:1,maxTotalSockets:1,maxFreeSockets:0,maxCachedSessions:0});
+  agent.createConnection=options=>{
+   // Count/veto before allocation or connect. Disable address-family racing.
+   if(performance.now()>=realDeadline||s.settled||s.cleanup||s.attempts!==0){s.poison();fail();}s.attempts++;
+   let raw,secure;
+   try {
+    raw=testHooks?testHooks.rawSocket():new net.Socket();observe(s,raw,true);
+    raw.connect({host:u.hostname,port:Number(u.port||443),autoSelectFamily:false});
+    const settings={...options,ca,rejectUnauthorized:true,servername:u.hostname,checkServerIdentity:(name,cert)=>name===u.hostname?tls.checkServerIdentity(name,cert):Error('TLS_IDENTITY'),autoSelectFamily:false,socket:raw};
+    secure=testHooks?testHooks.tlsSocket(settings):tls.connect(settings);
+    if(secure!==raw)observe(s,secure,false);
+    return secure;
+   }catch{s.poison();try{secure?.destroy();raw?.destroy();}catch{}fail();}
+  };
+  return agent;
+ }
+ async function request(d,{signal,body,provider:presented,onLifecycle,onUnknown}={}) {
+  // Installed before validation, credentials, signing, handler or socket work.
+  const {token,s}=begin(signal,onUnknown);let entered=false;
+  try {
+   onLifecycle?.(token);
+   return await run(d,{signal,body,presented,s,enter:()=>{entered=true;}});
+  }finally{s.ended=true;if(!entered){s.body=true;s.cleanup=true;}s.finish();}
+ }
+ async function run(d,{signal,body,presented,s,enter}) {
   if(dead||busy||presented!==provider||!(signal instanceof AbortSignal)||signal.aborted||!operations[c.role].includes(d?.operation))fail();
   const op=d.operation;
   for(const[k,v]of Object.entries({endpoint:c.endpoint,bucket:c.bucket,key:op.startsWith('GET_BUCKET_')?null:c.key,providerRef:c.providerRef,transportRef:c.transportRef,principalDigest:c.principalDigest,custodyDigest:c.custodyDigest,caDigest:c.caDigest,verifyCertificate:true,verifyHostname:true,redirects:false,retries:0,maxConnections:1,originalDeadlineMonotonicMs:c.originalDeadlineMonotonicMs}))if(d[k]!==v)fail();
@@ -42,15 +93,24 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
   if(op==='PUT'){if(usedPut||!(body instanceof Uint8Array)||body.byteLength!==c.expectedBytes||bytesHash(body)!==c.expectedSha256)fail();usedPut=true;}else if(body!==undefined)fail();
   if(++calls>operations[c.role].length)fail();busy=true;
   const t=check(),remaining=Math.min(c.originalDeadlineMonotonicMs-t.nowMonotonicMs,realDeadline-performance.now());if(remaining<=0){busy=false;fail();}
+  enter();
   const controller=new AbortController();active.add(controller);const abort=()=>{controller.abort();if(streamPending)close();};signal.addEventListener('abort',abort,{once:true});
   let timer,agent,client,handler,streamPending=false,closed=false,known={},peer,writeObserved=false;
   const stopped=new Promise((_,reject)=>{controller.signal.addEventListener('abort',()=>reject(Error('TRANSPORT_UNKNOWN')),{once:true});timer=setTimeout(()=>{controller.abort();if(streamPending)close();},remaining);});
   // A late failure outside an await must not create an unhandled rejection.
   stopped.catch(()=>{});
   const wait=fn=>Promise.race([Promise.resolve().then(fn),stopped]);
-  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);signal.removeEventListener('abort',abort);controller.abort();active.delete(controller);handler?.destroy?.();agent?.destroy();busy=false;};
+  const sources=new Set();
+  const bodyClosed=()=>{s.body=[...sources].every(x=>x.readableEnded||x.closed);s.finish();};
+  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);signal.removeEventListener('abort',abort);controller.abort();active.delete(controller);
+   try {
+    for(const source of sources){source.once('close',bodyClosed);if(!source.readableEnded&&!source.closed)source.destroy();}
+    handler?.destroy?.();agent?.destroy();for(const socket of s.sockets)if(!socket.closed)socket.destroy();
+    s.cleanup=true;bodyClosed();
+   }catch{s.poison();}busy=false;s.finish();
+  };
   function tlsRecord(raw) {
-   if(testHandler){const v=decoded(JSON.stringify(raw),{endpoint:'text',caDigest:'digest',hostname:'text',chainVerified:exact(true),hostnameVerified:exact(true),redirected:exact(false),evidenceDigest:'digest'});if(v.endpoint!==c.endpoint||v.caDigest!==c.caDigest||v.hostname!==u.hostname)fail();return v;}
+   if(testHandler||testHooks){const v=decoded(JSON.stringify(raw),{endpoint:'text',caDigest:'digest',hostname:'text',chainVerified:exact(true),hostnameVerified:exact(true),redirected:exact(false),evidenceDigest:'digest'});if(v.endpoint!==c.endpoint||v.caDigest!==c.caDigest||v.hostname!==u.hostname)fail();return v;}
    const socket=raw?.socket;if(!socket?.encrypted||socket.authorized!==true)fail();const cert=socket.getPeerCertificate();if(!cert?.raw||tls.checkServerIdentity(u.hostname,cert))fail();
    return {endpoint:c.endpoint,caDigest:c.caDigest,hostname:u.hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:digest({caDigest:c.caDigest,peerCertificateSha256:bytesHash(cert.raw),hostname:u.hostname})};
   }
@@ -60,24 +120,26 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
   try {
    if(!cachedCredentials){const v=await wait(()=>credentials());if(!v||typeof v.accessKeyId!=='string'||typeof v.secretAccessKey!=='string'||!v.accessKeyId.length||!v.secretAccessKey.length||v.accessKeyId.length>2048||v.secretAccessKey.length>2048||(v.sessionToken!==undefined&&(typeof v.sessionToken!=='string'||v.sessionToken.length>2048)))fail();const expiry=v.expiration?.getTime?.()??c.validUntilEpochMs;if(!Number.isSafeInteger(expiry)||expiry<=check().nowEpochMs+remaining)fail();cachedCredentials=Object.freeze({accessKeyId:v.accessKeyId,secretAccessKey:v.secretAccessKey,...(v.sessionToken?{sessionToken:v.sessionToken}:{}),expiration:new Date(expiry)});}
    if(cachedCredentials.expiration.getTime()<=check().nowEpochMs+remaining)fail();
-   agent=new https.Agent({ca,rejectUnauthorized:true,checkServerIdentity:(name,cert)=>name===u.hostname?tls.checkServerIdentity(name,cert):Error('TLS_IDENTITY'),servername:u.hostname,keepAlive:false,maxSockets:1,maxTotalSockets:1,maxFreeSockets:0,maxCachedSessions:0});
+   agent=ownedAgent(s);
    // NodeHttpHandler4.14.2 does not expose maxHeaderSize. Set ClientRequest's
    // parser bound before socket assignment; no global agent/config mutation.
    let finished;const writeFinished=new Promise(resolve=>{finished=resolve;});
    const add=agent.addRequest;agent.addRequest=function(req,options){options.maxHeaderSize=8192;req.maxHeaderSize=8192;req.maxHeadersCount=64;req.once('finish',()=>{writeObserved=true;finished();});return add.call(this,req,options);};
-   handler=testHandler??new NodeHttpHandler({httpsAgent:agent,connectionTimeout:Math.min(5000,remaining),requestTimeout:remaining,socketTimeout:remaining,throwOnRequestTimeout:true,logger:quiet});
+   handler=testHandler??(testHooks?.handler?testHooks.handler(agent):new NodeHttpHandler({httpsAgent:agent,connectionTimeout:Math.min(5000,remaining),requestTimeout:remaining,socketTimeout:remaining,throwOnRequestTimeout:true,logger:quiet}));
    let dispatches=0;
    const guarded={metadata:{handlerProtocol:'http/1.1'},destroy(){handler.destroy?.();},async handle(req,opts){
-    if(++dispatches!==1||controller.signal.aborted||req.protocol!=='https:'||req.hostname!==u.hostname||(req.port??443)!==Number(u.port||443)||req.method!==methods[op]||req.path!==('/'+c.bucket+(op.startsWith('GET_BUCKET_')?'/':'/'+encodePath(c.key)))||req.username||req.password||req.fragment||!sameQuery(req.query,queryFor(op,d.versionId)))fail();
+    if(++s.dispatches!==1||++dispatches!==1||controller.signal.aborted||req.protocol!=='https:'||req.hostname!==u.hostname||(req.port??443)!==Number(u.port||443)||req.method!==methods[op]||req.path!==('/'+c.bucket+(op.startsWith('GET_BUCKET_')?'/':'/'+encodePath(c.key)))||req.username||req.password||req.fragment||!sameQuery(req.query,queryFor(op,d.versionId)))fail();
     const h=Object.fromEntries(Object.entries(req.headers??{}).map(([k,v])=>[k.toLowerCase(),v]));
     if(h.host!==u.host||typeof h.authorization!=='string'||Object.keys(h).some(k=>/^x-amz-(object-lock|acl|tagging|copy-source|bypass)/.test(k))||h['transfer-encoding']||String(h['content-encoding']??'').includes('aws-chunked'))fail();
     if(op==='PUT'&&(h['if-none-match']!=='*'||h['content-length']!==String(c.expectedBytes)||h['x-amz-content-sha256']!==c.expectedSha256||bytesHash(req.body)!==c.expectedSha256))fail();
-    const r=await wait(()=>handler.handle(req,{...opts,abortSignal:controller.signal})),res=r.response;
+    let r;try{r=await wait(()=>handler.handle(req,{...opts,abortSignal:controller.signal}));}catch{s.poison();fail();}const res=r.response;
+    if(res?.body)sources.add(res.body);
+    if(testHandler)s.unknown=true; // serializer-only hook proves no socket lifecycle
     const hdr=res?.headers;if(!hdr||Object.keys(hdr).length>64||Buffer.byteLength(JSON.stringify(hdr))>8192||!Number.isInteger(res.statusCode))fail();
     known=knownObservation(JSON.stringify({status:res.statusCode,versionId:hdr['x-amz-version-id'],contentLength:Number(hdr['content-length'])}));
     if(hdr['content-encoding']||(!testHandler&&res.body.rawHeaders?.length>128))fail();
-    peer=tlsRecord(testHandler?r.tls:res.body);
-    if(op==='PUT'){if(testHandler){if(r.requestBodyComplete!==true)fail();writeObserved=true;}else await wait(()=>writeFinished);}
+    peer=tlsRecord(testHooks?.tlsObservation?testHooks.tlsObservation(res.body):(testHandler||testHooks)?r.tls:res.body);
+    if(op==='PUT'){if(testHandler||testHooks?.handler){if(r.requestBodyComplete!==true)fail();writeObserved=true;}else await wait(()=>writeFinished);}
     // Bound before SDK XML/error collection and before returning streaming GET.
     res.body=bounded(res.body,res.statusCode===200&&op==='GET_EXACT_VERSION'?c.expectedBytes:8192);return r;
    }};
@@ -107,5 +169,5 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
    fail();
   } finally {if(!streamPending)close();}
  }
- return Object.freeze({provider,transport:Object.freeze({transportRef:c.transportRef,observationSource:testHandler?'SYNTHETIC_SDK_HANDLER':'PINNED_NODE_TLS_HANDLER',request}),destroy(){dead=true;for(const c of active)c.abort();}});
+ return Object.freeze({provider,transport:Object.freeze({transportRef:c.transportRef,observationSource:(testHandler||testHooks)?'SYNTHETIC_SDK_HANDLER':'PINNED_NODE_TLS_HANDLER',request}),async awaitLifecycle(token){const s=lifecycles.get(token);if(!s||s.used)throw Error('LIFECYCLE_UNKNOWN');s.used=true;return s.promise;},destroy(){dead=true;for(const c of active)c.abort();}});
 }

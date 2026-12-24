@@ -106,3 +106,117 @@ test('incomplete request write and hostile bounded XML retain only nonaccepting 
  const f=fixture(),old=f.respond;f.respond=r=>({...old(r),requestBodyComplete:false});const out=JSON.parse(await f.call(f.cap()));assert.equal(out.status,200);assert.equal(out.versionId,'v1');assert.equal(out.completeBody,undefined);
  const g=fixture('observer');g.respond=()=>({response:{statusCode:200,headers:{},body:Readable.from([Buffer.from('<!DOC'),Buffer.from('TYPE x [<!ENTITY y "bad">]>')])},tls:g.tls()});const r=JSON.parse(await g.call(g.cap(),'GET_BUCKET_VERSIONING'));assert.equal(r.enabled,undefined);assert.equal(g.sent.length,1);
 });
+
+// These doubles exercise the provider's OWN pre-connect factory and close path.
+// They never create a real socket and cannot qualify Node/OS/network behavior.
+function lifecycleFixture(role='uploader') {
+ const f=fixture(role);f.sockets=[];f.agents=[];
+ f.socketMode='normal';f.closeQueue=[];
+ f.options=()=>({configJSON:json(f.c),caBytes:f.ca,clock:()=>json(f.time),credentials:async()=>({accessKeyId:'SYNTHETIC',secretAccessKey:'SYNTHETIC',expiration:new Date(f.c.validUntilEpochMs)}),creationEvidence:async d=>json({bucket:d.bucket,key:d.key,versionId:d.versionId,upperBoundEpochMs:f.time.nowEpochMs,evidenceDigest:f.c.creationEvidenceDigest}),testHooks:{
+  rawSocket(){
+   const socket=new Readable({read(){}});socket.closedObserved=false;
+   socket.connect=options=>{assert.equal(options.autoSelectFamily,false);queueMicrotask(()=>socket.emit('connect'));return socket;};
+   socket.destroy=()=>{if(socket.closedObserved)return socket;const end=()=>{if(socket.closedObserved)return;socket.closedObserved=true;socket.emit('close');};if(f.socketMode==='slow')f.closeQueue.push(end);else if(f.socketMode!=='missing')queueMicrotask(end);return socket;};
+   f.sockets.push(socket);return socket;
+  },
+  tlsSocket(options){assert.equal(options.autoSelectFamily,false);if(f.socketMode==='TLS')throw Error('SECRET_SENTINEL');return options.socket;},
+  handler(agent){f.agents.push(agent);let socket;return {async handle(req,opts){socket=agent.createConnection({});f.sent.push(req);if(f.socketMode==='second')agent.createConnection({});return f.respond(req,opts);},destroy(){if(f.socketMode==='destroy')throw Error('SECRET_SENTINEL');socket?.destroy();}};}
+ }});
+ f.withToken=async(cap,op=role==='uploader'?'PUT':'GET_EXACT_VERSION')=>{
+  let token;const value=await cap.transport.request(f.descriptor(op),{provider:cap.provider,signal:new AbortController().signal,...(op==='PUT'?{body:f.body}:{}),onLifecycle:t=>{assert.equal(token,undefined);token=t;}});return {value,token};
+ };
+ return f;
+}
+test('opaque provider-owned lifecycle waits for actual close after ACK, rejects forged/replayed tokens',async()=>{
+ const f=lifecycleFixture();f.socketMode='slow';const cap=f.cap(),r=await f.withToken(cap);
+ assert.equal(JSON.parse(r.value).versionId,'v1');assert.throws(()=>json(r.token));assert.throws(()=>structuredClone(r.token));
+ let settled=false;const terminal=cap.awaitLifecycle(r.token).then(v=>{settled=true;return v;});await new Promise(r=>setImmediate(r));assert.equal(settled,false);
+ for(const close of f.closeQueue)close();const facts=await terminal;assert.equal(facts.state,'TERMINAL');assert.equal(facts.socketAttempts,1);assert.equal(facts.connected,1);assert.equal(facts.closed,1);assert.equal(facts.dispatches,1);
+ await assert.rejects(()=>cap.awaitLifecycle(r.token));await assert.rejects(()=>cap.awaitLifecycle({...facts}));await assert.rejects(()=>f.cap().awaitLifecycle(r.token));
+ assert(!json(facts).includes('versionId'));assert(json(facts).length<256);
+});
+test('missing close, TLS failure, cleanup throw and attempted second socket never enable resend',async()=>{
+ for(const mode of ['missing','TLS','destroy','second']) {
+  const f=lifecycleFixture();f.socketMode=mode;f.c.originalDeadlineMonotonicMs=150;const cap=f.cap();let token;
+  try{await cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;}});}catch{}
+  const facts=await cap.awaitLifecycle(token);assert.equal(facts.state,'UNKNOWN');assert.equal(facts.socketAttempts,1);assert.equal(f.sockets.length,1);assert(f.sent.length<=1);await assert.rejects(()=>f.call(cap));
+ }
+});
+test('credential synchronous failure has attributable zero-socket lifecycle installed first',async()=>{
+ const f=lifecycleFixture(),opts=f.options();let token,registered=false;opts.credentials=()=>{assert(registered);throw Error('SECRET_SENTINEL');};const cap=createAwsCapability(opts);
+ await assert.rejects(()=>cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;registered=true;}}));
+ const facts=await cap.awaitLifecycle(token);assert.equal(facts.state,'TERMINAL');assert.equal(facts.socketAttempts,0);assert.equal(facts.dispatches,0);assert.equal(f.sockets.length,0);
+});
+test('GET lifecycle stays pending until full consumption; partial body abort cannot prove success',async()=>{
+ const f=lifecycleFixture('verifier'),cap=f.cap(),r=await f.withToken(cap);let done=false;const terminal=cap.awaitLifecycle(r.token).then(v=>{done=true;return v;});await new Promise(r=>setImmediate(r));assert.equal(done,false);for await(const chunk of r.value.body)assert(chunk.length);assert.equal((await terminal).state,'TERMINAL');
+ const g=lifecycleFixture('verifier'),cg=g.cap(),rg=await g.withToken(cg);for await(const chunk of rg.value.body){assert(chunk.length);break;}const facts=await cg.awaitLifecycle(rg.token);assert(['TERMINAL','UNKNOWN'].includes(facts.state));assert.equal(facts.socketAttempts,1);assert.equal(g.sent.length,1);
+});
+
+test('actual pinned NodeHttpHandler and HTTPS Agent bind pre-connect factory and parser close without network',async()=>{
+ const {Duplex}=await import('node:stream');const f=fixture();let attempts=0,writes=0;
+ class SyntheticSocket extends Duplex {
+  constructor(){super();this.connecting=true;this.encrypted=true;this.authorized=true;this.input=Buffer.alloc(0);this.responded=false;}
+  connect(options){assert.equal(options.autoSelectFamily,false);queueMicrotask(()=>{this.connecting=false;this.emit('connect');this.emit('secureConnect');});return this;}
+  setTimeout(){return this;}setNoDelay(){return this;}setKeepAlive(){return this;}ref(){return this;}unref(){return this;}
+  _read(){}
+  _write(chunk,encoding,callback){writes++;this.input=Buffer.concat([this.input,chunk]);callback();const marker=this.input.indexOf('\r\n\r\n');if(marker>=0&&this.input.length>=marker+4+f.body.length&&!this.responded){this.responded=true;queueMicrotask(()=>{this.push(Buffer.from('HTTP/1.1 200 OK\r\nContent-Length: 0\r\nx-amz-version-id: v1\r\nConnection: close\r\n\r\n'));this.push(null);});}}
+ }
+ const options=f.options();delete options.testHandler;options.testHooks={rawSocket(){attempts++;return new SyntheticSocket();},tlsSocket:o=>o.socket,tlsObservation:()=>f.tls()};
+ const cap=createAwsCapability(options);let token;
+ const value=JSON.parse(await cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;}}));
+ assert.equal(value.versionId,'v1');assert.equal(value.completeBody,true);assert(writes>0);const facts=await cap.awaitLifecycle(token);assert.equal(facts.state,'TERMINAL');assert.equal(facts.socketAttempts,1);assert.equal(facts.closed,1);assert.equal(attempts,1);assert.equal(facts.synthetic,true);
+});
+
+test('initial invalid signal/descriptor and missing explicit credentials still register finite lifecycle without socket',async()=>{
+ const f=lifecycleFixture();const opts=f.options();delete opts.credentials;assert.throws(()=>createAwsCapability(opts));assert.equal(f.sockets.length,0);
+ for(const options of [{signal:{}},{descriptor:{}}]){
+  const cap=f.cap();let token;
+  await assert.rejects(()=>cap.transport.request(options.descriptor??f.descriptor(),{provider:cap.provider,signal:options.signal??new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;}}));
+  const facts=await cap.awaitLifecycle(token);assert.equal(facts.socketAttempts,0);assert.equal(facts.dispatches,0);assert.equal(facts.state,'TERMINAL');
+ }
+});
+test('duplicate and late provider socket events revoke authority without creating another socket',async()=>{
+ const f=lifecycleFixture();let unknown=0,token;const cap=f.cap();
+ await cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;},onUnknown:()=>{unknown++;}});await cap.awaitLifecycle(token);
+ f.sockets[0].emit('close');assert(unknown>0);await assert.rejects(()=>f.call(cap));assert.equal(f.sockets.length,1);
+});
+test('signing/header construction failure and close-before-listener cannot fabricate socket-zero success',async()=>{
+ const f=fixture();f.c.originalDeadlineMonotonicMs=151;const opts=f.options();delete opts.testHandler;let attempts=0,token;
+ opts.credentials=async()=>({accessKeyId:'SYNTHETIC\nINVALID',secretAccessKey:'SYNTHETIC',expiration:new Date(f.c.validUntilEpochMs)});
+ opts.testHooks={rawSocket(){attempts++;throw Error('SECRET_SENTINEL');},tlsSocket(){throw Error('SECRET_SENTINEL');}};
+ const cap=createAwsCapability(opts);await assert.rejects(()=>cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;}}));
+ const facts=await cap.awaitLifecycle(token);assert.equal(attempts,0);assert.equal(facts.state,'UNKNOWN');assert.equal(facts.socketAttempts,0);
+ const g=lifecycleFixture(),o=g.options();o.testHooks.rawSocket=()=>({closed:true,on(){},destroy(){}});const cg=createAwsCapability(o);let t;
+ await assert.rejects(()=>cg.transport.request(g.descriptor(),{provider:cg.provider,signal:new AbortController().signal,body:g.body,onLifecycle:x=>{t=x;}}));assert.equal((await cg.awaitLifecycle(t)).state,'UNKNOWN');
+});
+
+test('raw TCP connect throw is distinct from TLS failure: one observed attempt, zero connect, no TLS or retry',async()=>{
+ const f=lifecycleFixture(),options=f.options();let rawFactories=0,tlsFactories=0,connects=0,closes=0,unknown=0,token;
+ const original=options.testHooks.rawSocket;
+ options.testHooks.rawSocket=()=>{
+  rawFactories++;const socket=original();
+  socket.on('connect',()=>{connects++;});socket.on('close',()=>{closes++;});
+  socket.connect=()=>{throw Error('SYNTHETIC_RAW_CONNECT_REFUSAL');};return socket;
+ };
+ options.testHooks.tlsSocket=()=>{tlsFactories++;throw Error('UNEXPECTED_TLS');};
+ const cap=createAwsCapability(options);
+ await assert.rejects(()=>cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;},onUnknown:()=>{unknown++;}}));
+ const facts=await cap.awaitLifecycle(token);await new Promise(r=>setImmediate(r));
+ assert.equal(facts.state,'UNKNOWN');assert.equal(facts.socketAttempts,1);assert.equal(facts.connected,0);assert.equal(facts.dispatches,1);
+ assert.equal(rawFactories,1);assert.equal(connects,0);assert.equal(tlsFactories,0);assert.equal(closes,1);assert(unknown>0);
+ await assert.rejects(()=>f.call(cap));assert.equal(rawFactories,1);assert.equal(tlsFactories,0);
+});
+test('distinct raw TCP and TLS wrapper must both close before lifecycle terminal',async()=>{
+ const f=lifecycleFixture();f.socketMode='slow';const options=f.options();let closeTLS,tlsFactories=0;
+ options.testHooks.tlsSocket=({socket})=>{
+  tlsFactories++;assert.equal(socket,f.sockets[0]);
+  const secure=new Readable({read(){}});let closing=false;
+  secure.destroy=()=>{if(!closing){closing=true;closeTLS=()=>secure.emit('close');}return secure;};return secure;
+ };
+ const cap=createAwsCapability(options);let token;
+ await cap.transport.request(f.descriptor(),{provider:cap.provider,signal:new AbortController().signal,body:f.body,onLifecycle:t=>{token=t;}});
+ let terminal=false;const completion=cap.awaitLifecycle(token).then(facts=>{terminal=true;return facts;});
+ for(const closeRaw of f.closeQueue)closeRaw();await new Promise(r=>setImmediate(r));assert.equal(terminal,false);
+ closeTLS();const facts=await completion;
+ assert.equal(facts.state,'TERMINAL');assert.equal(facts.socketAttempts,1);assert.equal(facts.connected,1);assert.equal(facts.closed,2);assert.equal(tlsFactories,1);
+});
