@@ -170,3 +170,123 @@ TLS assertions cannot qualify a real peer. This suite tests the actual pinned SD
 against synthetic responses and disposable real local custody, without performing
 TLS handshakes, network requests or RustFS effects. Node handler TLS, effective IAM,
 OS custody, power-loss durability and server conditional-create remain UNPROVEN.
+
+## AGE #74 R2 source runner and lifecycle boundary
+
+Status: **SOURCE_ONLY_LIVE_UNPROVEN**. The exact R2 source lease is eight paths;
+contract, adapter, readback, custody store, package and lock remain unchanged.
+No installation, credentials, live endpoint, IAM/retention changes or canary is
+provided or authorized by this source. Independent exact-tree review is required.
+
+`createEvidenceRunner` in `runner.mjs` consumes its invocation before awaiting
+anything. It takes original runtime/profile/owner JSON, an explicit clock,
+separate pre-provisioned UPLOAD/READBACK custody stores, and a branded runtime
+boundary. The invocation supplies original plan/attempt JSON and in-memory bytes.
+The existing adapter/store burns original attempt and nonce durably before PUT;
+the existing readback/store burns its stage before reading. Original authority,
+boot, deadline, fixed bytes/length/hash and exact-version retention semantics are
+preserved. No payload is spooled. Sanitized ACK/readback are persisted through the
+existing store, not a new receipt format. UNKNOWN/crash/replay never reopens a
+claim or creates a new key/root. No restart/reconciliation/resend API exists.
+
+`createRuntimeBoundary({watchdog, clock, plan, synthetic:false})` requires an
+owner-installed **trusted code capability**, not a policy JSON document. There is
+no default watchdog. Its `admitProcessDomain(bounds, onUnknown)` must return only
+after independently verifying an external OS process domain covers the runner,
+all workers and SDK, with aggregate memory <=64MiB and the ORIGINAL deadline
+(total <=60s, including admission, IPC, synchronous work and teardown). Its live
+`verifyEnforcement()` must verify actual external enforcement, not echo bounds.
+`openRole(role, original, onUnknown)` must supply a private dedicated child-process
+IPC channel with advanced serialization; each child bootstrap obtains only that
+role's explicit credentials/clock/creationEvidence and calls `createRoleWorker`
+and `serveRoleWorker`. All other credential sources must be unavailable in that
+process environment. `abortAll()` must terminate the entire supervised domain;
+process loss, watchdog failure and late IPC must call onUnknown. These are external
+trusted-adapter obligations, not implemented OS enforcement or proven by a JS
+boolean. Without that independently qualified adapter, admission is unavailable.
+The synthetic switch explicitly selects test doubles; it grants no live authority.
+Concurrent Node process overhead may cause a real 64MiB supervisor to refuse/kill
+this source; the test domain does not measure or prove RSS or process isolation.
+
+The parent retains a single global permit while a socket may be connecting,
+connected or closing. Its exact operation order is PUT, exact-version GET,
+retention, versioning, lock-config; each has one permit and cannot borrow unused
+budget. Private role-channel/RPC bindings and one-use provider tokens prevent a
+JSON receipt or another operation's terminal frame from releasing a permit.
+Streaming GET uses one bounded IPC chunk per pull; body drain/abort and lifecycle
+completion are distinct from receiving headers or a successful PUT ACK. Missing,
+ambiguous, duplicate, late or timed-out observations permanently poison the gate.
+If an ACK is returned but lifecycle settlement fails, the upload adapter may retain
+the sanitized ACK under custody; the poisoned parent forbids any later dispatch.
+A closed socket never implies an unexecuted PUT or permission to resend.
+
+`createAwsCapability` additionally accepts per-request `onLifecycle(opaqueToken)`
+and `onUnknown()` callbacks. Registration precedes validation, credentials,
+signing, handlers and dispatch. `awaitLifecycle(token)` accepts only a live token
+minted by that capability, once; tokens cannot be JSON/structured-clone restored.
+Facts are fixed bounded fields: version, TERMINAL/UNKNOWN, socketAttempts,
+connected, closed, dispatches, synthetic. They contain no URL, key, version ID,
+headers, payload, credentials or exception text. The private HTTPS Agent owns its
+pre-connect socket factory; it counts and vetoes a second socket before allocation,
+disables Node address-family racing/fallback, and observes raw TCP close plus the
+TLS wrapper's close. The underlying socket is observed before DNS/connect begins.
+No retry/reconnect/redirect path is introduced. Existing SDK maxAttempts=1,
+serializer scope, fixed length/hash, CA/hostname and explicit region/path-style
+checks remain. A terminal fact requires request end, response-body drain/close,
+handler/Agent teardown, and all owned socket close events before the original
+real-time deadline. A teardown call or HTTP response alone is insufficient.
+
+Terminal-path matrix (disconnected source tests):
+
+| Path | Admission consequence |
+| --- | --- |
+| Credential throw before handler/socket | zero-socket terminal; failed operation never retried |
+| PUT ACK, body closed, all socket close observed | one operation terminal; durable ACK handoff |
+| Full GET drain then all socket close | permit may advance to exact-version retention |
+| Partial GET/abort/stream failure | UNKNOWN outcome; parent poisons, no next operation |
+| Slow close | permit held until close or original deadline |
+| Missing close, TLS factory failure, destroy throw | UNKNOWN; no permit release |
+| Second socket factory invocation | veto before allocation; UNKNOWN |
+| Worker exit, replay/foreign frame, role race | UNKNOWN; consumed authority, no restart |
+| Custody consume/fsync/write/receipt failure | existing durable-store refusal; no resend |
+
+`testHandler` remains serializer-only and cannot certify lifecycle. The optional
+trusted `testHooks` replaces raw socket/TLS/handler factories only for disconnected
+instrumentation of the provider's actual pre-connect/teardown path; all its facts
+are marked synthetic. Tests also run the real pinned SDK in separate synthetic
+role processes with real disposable local custody. They perform no real socket,
+TLS handshake, DNS, RustFS or credential discovery. Node22.23.3,
+@smithy/node-http-handler4.14.2 and @aws-sdk/client-s33.1194.0 remain pinned as above.
+Run the complete `npm test` evidence glob after offline locked-cache preparation.
+Synthetic PASS does not prove supported native Node/handler event coverage,
+address-selection behavior, proxy replay absence, OS watchdog/RSS enforcement,
+DNS limits, effective IAM, filesystem power-loss custody or real retention.
+
+The runner additionally reserves the existing durable UPLOAD claim **before**
+external supervisor admission or role startup, then gives the adapter a one-use
+view of that exact claim. A parent crash/admission refusal cannot be recovered by
+constructing a fresh runner/store against the same root. Invalid bytes refuse
+before reservation. The parent never reconstructs claims from receipts. The
+NodeHttpHandler regression also uses the actual pinned handler/HTTPS Agent and
+HTTP parser with a disconnected Duplex socket double; it verifies the provider's
+pre-connect factory binding and close wait, without claiming a native handshake.
+
+### AGE #74 R3 corrective evidence
+
+GET consumption becomes complete only after lifecycle settlement succeeds. A
+fully drained body followed by UNKNOWN, malformed or throwing settlement now
+immediately poisons the exported boundary, invokes domain abort, retains the
+permit and rejects later admission; it does not rely on the runner's outer catch.
+The regression reproduces the R2 BUSY state before the correction.
+
+Cross-worker synthetic socket overlap is independently asserted from one shared
+append-only event stream written by all three child processes. Test-only records
+contain role, PID, operation/count identity and attempt/connect/closing/close
+facts, with close recorded by a listener before the provider's listener. Normal
+and deliberately delayed close runs both require five attempts/dispatches, one
+PUT, maximum aggregate live sockets one and overlap zero. This observer does not
+consume the parent admission counters or provider lifecycle receipts; a negative
+control verifies it detects overlapping attempts from different workers. Separate
+provider regressions exercise raw-connect throw before TLS and distinct raw/TLS
+wrapper close events. All new observations remain disconnected synthetic evidence;
+no native socket, DNS, watchdog resource limit or live RustFS qualification follows.
