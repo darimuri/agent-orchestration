@@ -1,0 +1,508 @@
+{
+  "schema_version": 1,
+  "repository": "darimuri/agent-orchestration",
+  "base_sha": "1432d1fa496f999e646fe0f9c7a095ba9523832b",
+  "plan_sha256": "145c8f7ea205267aa3b7f509baaedf422496423922222dfce2b1ff1243e5aa84",
+  "synthetic": true,
+  "validation_status": "NOT_RUN",
+  "limits": {
+    "memory_bytes": 67108864,
+    "active_seconds": 10,
+    "reap_seconds": 11,
+    "deadline_origin": "SAME_START",
+    "tasks": 16,
+    "records": 4096,
+    "serialized_trace_bytes": 262144,
+    "path_utf8_bytes": 4096
+  },
+  "cases": [
+    {
+      "case_id": "C01", "scope": "SYNTHETIC_FRAGMENT", "scenario": "SUPPORTED_SINGLE_LEADER_CAPTURE_AND_ACCOUNTED_DEATH",
+      "responsibility_ids": ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"],
+      "transition_ids": ["T01", "T02", "T03", "T04", "T07", "T09", "T11", "T12"],
+      "invariant_ids": ["I01", "I02", "I03", "I04"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "ROOT_OPTIONS_INSTALLED", "CUSTODY_HELD_SYNTHETIC", "GUARDIAN_REVIEWED_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T01", "event": "INITIAL_SIGSTOP", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "SYSCALL_ZERO", "required_next_stop": "EXEC_ENTRY", "facts": [
+          {"name": "registry_live", "value": 1, "unavailable_reason": null},
+          {"name": "leader", "value": true, "unavailable_reason": null},
+          {"name": "options_installed", "value": true, "unavailable_reason": null},
+          {"name": "root_cwd_namespace_bound", "value": true, "unavailable_reason": null},
+          {"name": "signal_zero", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T07", "event": "EXEC_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "SYSCALL_ZERO", "required_next_stop": "EXEC_EVENT", "facts": [
+          {"name": "registry_live", "value": 1, "unavailable_reason": null},
+          {"name": "leader", "value": true, "unavailable_reason": null},
+          {"name": "entry_intent_held", "value": true, "unavailable_reason": null},
+          {"name": "exec_fd_held", "value": null, "unavailable_reason": "NOT_APPLICABLE"},
+          {"name": "observation_kind", "value": "EXECVE", "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T09", "event": "EXEC_EVENT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "HOLD_AND_BIND", "required_next_stop": "SCHEDULER_DECISION", "facts": [
+          {"name": "exec_event_count", "value": 1, "unavailable_reason": null},
+          {"name": "event_order_valid", "value": true, "unavailable_reason": null},
+          {"name": "former_tid_valid", "value": true, "unavailable_reason": null},
+          {"name": "executable_bound", "value": true, "unavailable_reason": null},
+          {"name": "elf_supported", "value": true, "unavailable_reason": null},
+          {"name": "interpreter_bound", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 1, "unavailable_reason": null}
+        ]},
+        {"ordinal": 4, "transition_id": "T02", "event": "RELEVANT_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "SYSCALL_ZERO", "required_next_stop": "CALLER_EXIT_OR_DECLARED_EVENT", "facts": [
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "custody_held", "value": true, "unavailable_reason": null},
+          {"name": "lookup_chain_held", "value": true, "unavailable_reason": null},
+          {"name": "root_cwd_namespace_bound", "value": true, "unavailable_reason": null},
+          {"name": "observation_kind", "value": "OPENAT", "unavailable_reason": null}
+        ]},
+        {"ordinal": 5, "transition_id": "T03", "event": "RELEVANT_EXIT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "HOLD_AND_BIND", "required_next_stop": "SCHEDULER_DECISION", "facts": [
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "return_attributable", "value": true, "unavailable_reason": null},
+          {"name": "result_fd_bound", "value": true, "unavailable_reason": null},
+          {"name": "metadata_hash_bound", "value": true, "unavailable_reason": null},
+          {"name": "chain_stable", "value": true, "unavailable_reason": null},
+          {"name": "record_committed", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 6, "transition_id": "T04", "event": "NONRELEVANT_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "SYSCALL_ZERO", "required_next_stop": "PAIRED_SYSCALL_STOP", "facts": [
+          {"name": "pending_capture", "value": false, "unavailable_reason": null},
+          {"name": "normal_running", "value": 1, "unavailable_reason": null}
+        ]},
+        {"ordinal": 7, "transition_id": "T04", "event": "NONRELEVANT_EXIT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "HOLD_AND_BIND", "required_next_stop": "SCHEDULER_DECISION", "facts": [
+          {"name": "pair_valid", "value": true, "unavailable_reason": null},
+          {"name": "loss_detected", "value": false, "unavailable_reason": null}
+        ]},
+        {"ordinal": 8, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "EXIT_DRAIN_ZERO", "required_next_stop": "FINAL_DEATH", "facts": [
+          {"name": "termination_only", "value": true, "unavailable_reason": null},
+          {"name": "exit_status_bound", "value": true, "unavailable_reason": null},
+          {"name": "signal_zero", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 1, "unavailable_reason": null}
+        ]},
+        {"ordinal": 9, "transition_id": "T12", "event": "FINAL_DEATH", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REMOVE_AFTER_DEATH", "required_next_stop": "NONE", "facts": [
+          {"name": "death_matched", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 0, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "ACCOUNTED_FRAGMENT", "reason_code": "ACCOUNTED_SYNTHETIC_FRAGMENT", "first_unknown_ordinal": null}
+    },
+    {
+      "case_id": "C02", "scope": "SYNTHETIC_FRAGMENT", "scenario": "FORK_CLONE_CHILD_REGISTRATION_AND_ORDINARY_EXIT_DRAIN",
+      "responsibility_ids": ["M2", "M3", "M4", "M7", "M8"], "transition_ids": ["T05", "T11", "T12"], "invariant_ids": ["I01", "I02", "I03"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "CUSTODY_HELD_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T05", "event": "FORK", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "WAIT_CHILD_STOP", "required_next_stop": "BOTH_TASKS_STOPPED", "facts": [
+          {"name": "child_stop_verified", "value": true, "unavailable_reason": null},
+          {"name": "sharing_flags_bound", "value": true, "unavailable_reason": null},
+          {"name": "tgid_valid", "value": true, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 2, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T05", "event": "CLONE", "task_token": "TASK_C", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "WAIT_CHILD_STOP", "required_next_stop": "BOTH_TASKS_STOPPED", "facts": [
+          {"name": "child_stop_verified", "value": true, "unavailable_reason": null},
+          {"name": "sharing_flags_bound", "value": true, "unavailable_reason": null},
+          {"name": "tgid_valid", "value": true, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 3, "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_C", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "EXIT_DRAIN_ZERO", "required_next_stop": "FINAL_DEATH", "facts": [
+          {"name": "exit_status_bound", "value": true, "unavailable_reason": null},
+          {"name": "termination_only", "value": true, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 3, "unavailable_reason": null}
+        ]},
+        {"ordinal": 4, "transition_id": "T12", "event": "FINAL_DEATH", "task_token": "TASK_C", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REMOVE_AFTER_DEATH", "required_next_stop": "NONE", "facts": [
+          {"name": "death_matched", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 2, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "ACCOUNTED_FRAGMENT", "reason_code": "ACCOUNTED_SYNTHETIC_FRAGMENT", "first_unknown_ordinal": null}
+    },
+    {
+      "case_id": "C03", "scope": "SYNTHETIC_FRAGMENT", "scenario": "VFORK_ENTRY_AND_EVENT_ALWAYS_UNSUPPORTED",
+      "responsibility_ids": ["M2", "M3", "M7", "M8"], "transition_ids": ["T06", "T13"], "invariant_ids": ["I05", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T06", "event": "VFORK_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T06", "event": "VFORK_EVENT", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null},
+          {"name": "kill_reap_requested", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "UNSUPPORTED_VFORK", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C04", "scope": "SYNTHETIC_FRAGMENT", "scenario": "EXEC_LEADER_WITH_SIBLING_REJECTED_BEFORE_RESUME",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T08", "T13"], "invariant_ids": ["I02", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "TWO_STOPPED_TASKS", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T08", "event": "EXEC_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "registry_live", "value": 2, "unavailable_reason": null},
+          {"name": "leader", "value": true, "unavailable_reason": null},
+          {"name": "entry_intent_held", "value": true, "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "UNSUPPORTED_SIBLING_EXEC", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C05", "scope": "SYNTHETIC_FRAGMENT", "scenario": "NONLEADER_EXECVEAT_REJECTED_WITHOUT_COLLAPSE",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T08", "T13"], "invariant_ids": ["I02", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "TWO_STOPPED_TASKS", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T08", "event": "EXEC_ENTRY", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "registry_live", "value": 2, "unavailable_reason": null},
+          {"name": "leader", "value": false, "unavailable_reason": null},
+          {"name": "exec_fd_held", "value": true, "unavailable_reason": null},
+          {"name": "observation_kind", "value": "EXECVEAT_EMPTY_PATH", "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "UNSUPPORTED_NONLEADER_EXEC", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C06", "scope": "SYNTHETIC_FRAGMENT", "scenario": "DETHREAD_OBSERVATION_IS_NOT_A_REGISTRY_REPAIR_PATH",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T10", "T13"], "invariant_ids": ["I01", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "SUPPORTED_EXEC_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T10", "event": "DETHREAD_OBSERVED", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "former_tid_valid", "value": false, "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "UNSUPPORTED_DETHREAD", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C07", "scope": "SYNTHETIC_FRAGMENT", "scenario": "SIBLING_EXIT_DURING_PURPORTED_SUPPORTED_EXEC",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T11", "T13"], "invariant_ids": ["I01", "I03", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "SUPPORTED_EXEC_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "observation_kind", "value": "UNEXPECTED_SIBLING_EXIT", "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "SIBLING_EXIT_DURING_EXEC", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C08", "scope": "SYNTHETIC_FRAGMENT", "scenario": "MISSING_EXEC_EVENT_NEVER_IDENTIFIED_BY_REQUESTED_INTENT",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T07", "T13"], "invariant_ids": ["I01", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "SUPPORTED_EXEC_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T07", "event": "MISSING_OBSERVATION", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "exec_event_count", "value": 0, "unavailable_reason": null},
+          {"name": "executable_bound", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "entry_intent_held", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "MISSING_EXEC_EVENT", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C09", "scope": "SYNTHETIC_FRAGMENT", "scenario": "DUPLICATE_OR_REORDERED_EXEC_EVENT_NO_NORMAL_RESUME",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T10", "T13"], "invariant_ids": ["I01", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T10", "event": "EXEC_EVENT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "exec_event_count", "value": 2, "unavailable_reason": null},
+          {"name": "event_order_valid", "value": false, "unavailable_reason": null},
+          {"name": "executable_bound", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "EXEC_EVENT_ORDER", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C10", "scope": "SYNTHETIC_FRAGMENT", "scenario": "MISSING_RESULT_FD_OR_STOP_NEVER_INFERRED",
+      "responsibility_ids": ["M2", "M3", "M4", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "MISSING_OBSERVATION", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "result_fd_bound", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "return_attributable", "value": null, "unavailable_reason": "NOT_OBSERVED"}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "OBSERVATION_MISSING", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C11", "scope": "SYNTHETIC_FRAGMENT", "scenario": "TRUNCATED_CAPTURE_NOT_REPAIRED_BY_LATER_EXACT_METADATA",
+      "responsibility_ids": ["M2", "M3", "M4", "M5", "M7", "M8"], "transition_ids": ["T02", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T02", "event": "TRUNCATED_OBSERVATION", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "observation_complete", "value": false, "unavailable_reason": null},
+          {"name": "lookup_chain_held", "value": null, "unavailable_reason": "TRUNCATED"}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "metadata_hash_bound", "value": true, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "OBSERVATION_TRUNCATED", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C12", "scope": "SYNTHETIC_FRAGMENT", "scenario": "AMBIGUOUS_RETURN_OR_LOOKUP_IS_ABSORBING_UNKNOWN",
+      "responsibility_ids": ["M2", "M3", "M4", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "AMBIGUOUS_OBSERVATION", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "return_attributable", "value": null, "unavailable_reason": "AMBIGUOUS"},
+          {"name": "observation_unambiguous", "value": false, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "OBSERVATION_AMBIGUOUS", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C13", "scope": "SYNTHETIC_FRAGMENT", "scenario": "UNKNOWN_TASK_TGID_AND_WAIT_PAIR_MISMATCH",
+      "responsibility_ids": ["M2", "M3", "M7", "M8"], "transition_ids": ["T04", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "NO_CAPTURE_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T04", "event": "UNEXPECTED_TASK", "task_token": "TASK_C", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "tgid_valid", "value": false, "unavailable_reason": null},
+          {"name": "pair_valid", "value": false, "unavailable_reason": null},
+          {"name": "child_stop_verified", "value": null, "unavailable_reason": "NOT_OBSERVED"}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "REGISTRY_MISMATCH", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C14", "scope": "SYNTHETIC_FRAGMENT", "scenario": "SECOND_NORMAL_RESUME_SIGNAL_AND_DRAIN_UNCERTAINTY",
+      "responsibility_ids": ["M2", "M3", "M7", "M8"], "transition_ids": ["T02", "T11", "T13"], "invariant_ids": ["I01", "I02", "I03", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "TWO_STOPPED_TASKS", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T02", "event": "SIGNAL_OR_RESUME_FAILURE", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "normal_running", "value": 2, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": false, "unavailable_reason": null},
+          {"name": "signal_zero", "value": false, "unavailable_reason": null},
+          {"name": "resume_result_known", "value": null, "unavailable_reason": "AMBIGUOUS"}
+        ]},
+        {"ordinal": 2, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "termination_only", "value": null, "unavailable_reason": "AMBIGUOUS"},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "RESUME_OR_SIGNAL_AMBIGUITY", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C15", "scope": "SYNTHETIC_FRAGMENT", "scenario": "HELD_FD_HASH_CANNOT_REPAIR_LOOKUP_CHAIN_OR_EXTERNAL_CUSTODY_DRIFT",
+      "responsibility_ids": ["M2", "M3", "M4", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I02", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "RELEVANT_EXIT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "result_fd_bound", "value": true, "unavailable_reason": null},
+          {"name": "metadata_hash_bound", "value": true, "unavailable_reason": null},
+          {"name": "chain_stable", "value": false, "unavailable_reason": null},
+          {"name": "external_custody_proved", "value": null, "unavailable_reason": "NOT_OBSERVED"}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "CUSTODY_DRIFT", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C16", "scope": "SYNTHETIC_FRAGMENT", "scenario": "REQUESTED_EXEC_INTENT_AND_HELD_ELF_WITHOUT_MAPPED_INTERPRETER_PROOF",
+      "responsibility_ids": ["M2", "M3", "M6", "M7", "M8"], "transition_ids": ["T09", "T13"], "invariant_ids": ["I01", "I04", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "SUPPORTED_EXEC_PENDING", "ONE_STOPPED_LEADER", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T09", "event": "EXEC_EVENT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "exec_event_count", "value": 1, "unavailable_reason": null},
+          {"name": "entry_intent_held", "value": true, "unavailable_reason": null},
+          {"name": "executable_bound", "value": true, "unavailable_reason": null},
+          {"name": "elf_supported", "value": true, "unavailable_reason": null},
+          {"name": "interpreter_bound", "value": null, "unavailable_reason": "AMBIGUOUS"}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "EXEC_IDENTITY_UNPROVED", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C17", "scope": "SYNTHETIC_FRAGMENT", "scenario": "NAMESPACE_MUTATION_AND_UNRESOLVED_EMBEDDED_IDENTITY_NOT_LEARNED",
+      "responsibility_ids": ["M2", "M3", "M4", "M7", "M8"], "transition_ids": ["T02", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T02", "event": "RELEVANT_ENTRY", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "namespace_stable", "value": false, "unavailable_reason": null},
+          {"name": "unresolved_class", "value": "EMBEDDED_CORE_IDENTITY", "unavailable_reason": null},
+          {"name": "observation_kind", "value": "PINNED_NODE_EXECUTABLE_ONLY", "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "learning_denied", "value": true, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "UNSUPPORTED_OBJECT_OR_NAMESPACE", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C18", "scope": "SYNTHETIC_FRAGMENT", "scenario": "INCLUSIVE_QUANTITY_MAXIMA_AND_PREDEADLINE_ACCOUNTING_ONLY",
+      "responsibility_ids": ["M2", "M5", "M7", "M8"], "transition_ids": ["T03"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "CUSTODY_HELD_SYNTHETIC", "COMMON_START_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "LIMIT_ACCOUNTING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "HOLD_AND_BIND", "required_next_stop": "SCHEDULER_DECISION", "facts": [
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "return_attributable", "value": true, "unavailable_reason": null},
+          {"name": "result_fd_bound", "value": true, "unavailable_reason": null},
+          {"name": "metadata_hash_bound", "value": true, "unavailable_reason": null},
+          {"name": "chain_stable", "value": true, "unavailable_reason": null},
+          {"name": "record_committed", "value": true, "unavailable_reason": null},
+          {"name": "memory_bytes", "value": 67108864, "unavailable_reason": null},
+          {"name": "active_elapsed_ms", "value": 9999, "unavailable_reason": null},
+          {"name": "same_start", "value": true, "unavailable_reason": null},
+          {"name": "tasks", "value": 16, "unavailable_reason": null},
+          {"name": "records", "value": 4096, "unavailable_reason": null},
+          {"name": "serialized_trace_bytes", "value": 262144, "unavailable_reason": null},
+          {"name": "path_utf8_bytes", "value": 4096, "unavailable_reason": null},
+          {"name": "path_codepoints", "value": 1024, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "ACCOUNTED_FRAGMENT", "reason_code": "ACCOUNTED_SYNTHETIC_FRAGMENT", "first_unknown_ordinal": null}
+    },
+    {
+      "case_id": "C19", "scope": "SYNTHETIC_FRAGMENT", "scenario": "AGGREGATE_OBSERVER_AND_WORKLOAD_MEMORY_ONE_BYTE_OVER",
+      "responsibility_ids": ["M2", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "COMMON_START_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "LIMIT_ACCOUNTING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "memory_bytes", "value": 67108865, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "MEMORY_LIMIT", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C20", "scope": "SYNTHETIC_FRAGMENT", "scenario": "ACTIVE_AND_REAP_DEADLINES_SHARE_START_AND_EXPIRE_AT_BOUNDARY",
+      "responsibility_ids": ["M2", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "COMMON_START_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "LIMIT_ACCOUNTING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "active_elapsed_ms", "value": 10000, "unavailable_reason": null},
+          {"name": "same_start", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "GUARDIAN_FAILURE", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "reap_elapsed_ms", "value": 11000, "unavailable_reason": null},
+          {"name": "same_start", "value": true, "unavailable_reason": null},
+          {"name": "death_matched", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "DEADLINE_EXPIRED", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C21", "scope": "SYNTHETIC_FRAGMENT", "scenario": "TASK_RECORD_AGGREGATE_TRACE_AND_UTF8_PATH_ONE_OVER",
+      "responsibility_ids": ["M2", "M5", "M7", "M8"], "transition_ids": ["T03", "T13"], "invariant_ids": ["I01", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "RELEVANT_ENTRY_PENDING", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T03", "event": "LIMIT_ACCOUNTING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "tasks", "value": 17, "unavailable_reason": null},
+          {"name": "records", "value": 4097, "unavailable_reason": null},
+          {"name": "serialized_trace_bytes", "value": 262145, "unavailable_reason": null},
+          {"name": "path_utf8_bytes", "value": 4097, "unavailable_reason": null},
+          {"name": "path_codepoints", "value": 1025, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "EVIDENCE_OR_TASK_LIMIT", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C22", "scope": "SYNTHETIC_FRAGMENT", "scenario": "GUARDIAN_RECEIPT_AND_FINAL_DEATH_MISSING_NO_EARLY_REMOVAL",
+      "responsibility_ids": ["M2", "M3", "M7", "M8"], "transition_ids": ["T11", "T12", "T13"], "invariant_ids": ["I01", "I03", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "REGISTERED_EXIT_PENDING", "TWO_STOPPED_TASKS", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "EXIT_DRAIN_ZERO", "required_next_stop": "FINAL_DEATH", "facts": [
+          {"name": "termination_only", "value": true, "unavailable_reason": null},
+          {"name": "exit_status_bound", "value": true, "unavailable_reason": null},
+          {"name": "siblings_stopped", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 2, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T12", "event": "GUARDIAN_FAILURE", "task_token": "TASK_B", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "death_matched", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "guardian_receipt", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "registry_live", "value": 2, "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T13", "event": "TERMINAL_HANDLING", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "GUARDIAN_REAP_UNPROVED", "first_unknown_ordinal": 2}
+    },
+    {
+      "case_id": "C23", "scope": "SYNTHETIC_FRAGMENT", "scenario": "OBSERVER_LOSS_REMAINS_UNKNOWN_AFTER_CLEAN_DEATH_NO_RETRY_OR_LEARNING",
+      "responsibility_ids": ["M2", "M3", "M7", "M8"], "transition_ids": ["T13", "T11", "T12"], "invariant_ids": ["I01", "I03", "I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "ONE_STOPPED_LEADER", "GUARDIAN_REVIEWED_SYNTHETIC", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T13", "event": "OBSERVER_LOSS", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REQUEST_KILL_REAP", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "loss_detected", "value": true, "unavailable_reason": null},
+          {"name": "retry_denied", "value": true, "unavailable_reason": null},
+          {"name": "learning_denied", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 2, "transition_id": "T11", "event": "EXIT_EVENT", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "EXIT_DRAIN_ZERO", "required_next_stop": "FINAL_DEATH", "facts": [
+          {"name": "termination_only", "value": true, "unavailable_reason": null},
+          {"name": "exit_status_bound", "value": true, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]},
+        {"ordinal": 3, "transition_id": "T12", "event": "FINAL_DEATH", "task_token": "TASK_A", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "REMOVE_AFTER_DEATH", "required_next_stop": "NONE", "facts": [
+          {"name": "death_matched", "value": true, "unavailable_reason": null},
+          {"name": "registry_live", "value": 0, "unavailable_reason": null},
+          {"name": "first_unknown_retained", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "OBSERVER_LOSS", "first_unknown_ordinal": 1}
+    },
+    {
+      "case_id": "C24", "scope": "SYNTHETIC_FRAGMENT", "scenario": "UNAVAILABLE_PROVENANCE_REFUSES_ADMISSION_NO_IDENTITY_INFERENCE",
+      "responsibility_ids": ["M1", "M7", "M8"], "transition_ids": ["T13"], "invariant_ids": ["I06"],
+      "assumptions": ["NO_PRIOR_UNKNOWN", "NO_REAL_PREREQUISITES_ESTABLISHED"],
+      "observations": [
+        {"ordinal": 1, "transition_id": "T13", "event": "ADMISSION_REFUSED", "task_token": "NO_TASK_OBSERVED", "real_identity": {"value": null, "unavailable_reason": "SYNTHETIC_NO_REAL_IDENTITY"}, "proposed_action": "NO_RESUME", "required_next_stop": "TERMINAL_ONLY", "facts": [
+          {"name": "provenance", "value": null, "unavailable_reason": "NOT_OBSERVED"},
+          {"name": "normal_resume_denied", "value": true, "unavailable_reason": null},
+          {"name": "learning_denied", "value": true, "unavailable_reason": null},
+          {"name": "retry_denied", "value": true, "unavailable_reason": null}
+        ]}
+      ],
+      "expected": {"classification": "UNKNOWN", "reason_code": "PROVENANCE_UNAVAILABLE", "first_unknown_ordinal": 1}
+    }
+  ]
+}
