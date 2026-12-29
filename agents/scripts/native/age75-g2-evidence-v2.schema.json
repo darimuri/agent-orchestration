@@ -1,0 +1,945 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:age75:g2:synthetic-evidence:v2",
+  "title": "AGE75 G2 v2 static synthetic evidence collection",
+  "$comment": "Static synthetic amendment; no execution or validation result. See age75-g2-amendment-v2.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "base_sha",
+    "plan_sha256",
+    "synthetic",
+    "validation_status",
+    "limits",
+    "cases",
+    "v1_binding"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "repository": {
+      "const": "darimuri/agent-orchestration"
+    },
+    "base_sha": {
+      "const": "1432d1fa496f999e646fe0f9c7a095ba9523832b"
+    },
+    "plan_sha256": {
+      "const": "145c8f7ea205267aa3b7f509baaedf422496423922222dfce2b1ff1243e5aa84"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "validation_status": {
+      "const": "NOT_RUN"
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "cases": {
+      "$comment": "Structural count bound only. Future semantic review must require distinct case_id values, exact coverage and agreement with the expected oracle. No validation was run.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    },
+    "v1_binding": {
+      "$ref": "#/$defs/v1_binding"
+    }
+  },
+  "$defs": {
+    "limits": {
+      "$comment": "Constants bind policy, not measurements. Future runtime must enforce aggregate observer-plus-workload memory, one monotonic start for both deadlines, total live tasks/records/actual serialized trace bytes, and encoded UTF-8 path bytes. String lengths and scalar claims do not prove these limits.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory_bytes",
+        "active_seconds",
+        "reap_seconds",
+        "deadline_origin",
+        "tasks",
+        "records",
+        "serialized_trace_bytes",
+        "path_utf8_bytes"
+      ],
+      "properties": {
+        "memory_bytes": {
+          "const": 67108864
+        },
+        "active_seconds": {
+          "const": 10
+        },
+        "reap_seconds": {
+          "const": 11
+        },
+        "deadline_origin": {
+          "const": "SAME_START"
+        },
+        "tasks": {
+          "const": 16
+        },
+        "records": {
+          "const": 4096
+        },
+        "serialized_trace_bytes": {
+          "const": 262144
+        },
+        "path_utf8_bytes": {
+          "const": 4096
+        }
+      }
+    },
+    "module": {
+      "enum": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8"
+      ]
+    },
+    "transition": {
+      "enum": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "T12",
+        "T13"
+      ]
+    },
+    "invariant": {
+      "enum": [
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06"
+      ]
+    },
+    "unavailable": {
+      "enum": [
+        "NOT_OBSERVED",
+        "NOT_APPLICABLE",
+        "TRUNCATED",
+        "AMBIGUOUS",
+        "SYNTHETIC_NO_REAL_IDENTITY"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "ACCOUNTED_SYNTHETIC_FRAGMENT",
+        "UNSUPPORTED_VFORK",
+        "UNSUPPORTED_SIBLING_EXEC",
+        "UNSUPPORTED_NONLEADER_EXEC",
+        "UNSUPPORTED_DETHREAD",
+        "SIBLING_EXIT_DURING_EXEC",
+        "MISSING_EXEC_EVENT",
+        "EXEC_EVENT_ORDER",
+        "OBSERVATION_MISSING",
+        "OBSERVATION_TRUNCATED",
+        "OBSERVATION_AMBIGUOUS",
+        "REGISTRY_MISMATCH",
+        "RESUME_OR_SIGNAL_AMBIGUITY",
+        "CUSTODY_DRIFT",
+        "EXEC_IDENTITY_UNPROVED",
+        "UNSUPPORTED_OBJECT_OR_NAMESPACE",
+        "MEMORY_LIMIT",
+        "DEADLINE_EXPIRED",
+        "EVIDENCE_OR_TASK_LIMIT",
+        "GUARDIAN_REAP_UNPROVED",
+        "OBSERVER_LOSS",
+        "PROVENANCE_UNAVAILABLE",
+        "LINKAGE_UNAVAILABLE",
+        "LINKAGE_MISMATCH",
+        "LINKAGE_UNREGISTERED"
+      ]
+    },
+    "fact": {
+      "$comment": "Bounded fictional scalar assertion only. Future semantic checks must reject duplicate/missing/contradictory facts and wrong name-specific types or units. Over-limit measurements are intentionally representable as UNKNOWN evidence. Null always has an explicit unavailable reason.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "unavailable_reason"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "registry_live",
+            "leader",
+            "options_installed",
+            "siblings_stopped",
+            "normal_running",
+            "pending_capture",
+            "custody_held",
+            "root_cwd_namespace_bound",
+            "lookup_chain_held",
+            "entry_intent_held",
+            "exec_fd_held",
+            "exec_event_count",
+            "event_order_valid",
+            "former_tid_valid",
+            "child_stop_verified",
+            "sharing_flags_bound",
+            "tgid_valid",
+            "return_attributable",
+            "result_fd_bound",
+            "metadata_hash_bound",
+            "chain_stable",
+            "record_committed",
+            "pair_valid",
+            "termination_only",
+            "exit_status_bound",
+            "death_matched",
+            "first_unknown_retained",
+            "normal_resume_denied",
+            "kill_reap_requested",
+            "guardian_receipt",
+            "observation_complete",
+            "observation_unambiguous",
+            "signal_zero",
+            "resume_result_known",
+            "executable_bound",
+            "interpreter_bound",
+            "elf_supported",
+            "external_custody_proved",
+            "namespace_stable",
+            "unresolved_class",
+            "memory_bytes",
+            "active_elapsed_ms",
+            "reap_elapsed_ms",
+            "same_start",
+            "tasks",
+            "records",
+            "serialized_trace_bytes",
+            "path_utf8_bytes",
+            "path_codepoints",
+            "provenance",
+            "loss_detected",
+            "retry_denied",
+            "learning_denied",
+            "observation_kind",
+            "accepted_fatal_signal",
+            "path_held",
+            "dirfd_held",
+            "nofollow_chain_held",
+            "pre_post_chain_compared",
+            "fd_metadata_before_after_bound",
+            "record_capacity_reserved",
+            "parent_event_stop_verified",
+            "other_registered_tasks_stopped"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            }
+          ]
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/unavailable"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unavailable_reason": {
+                "$ref": "#/$defs/unavailable"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "unavailable_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unavailable_reason"
+      ],
+      "properties": {
+        "value": {
+          "type": "null"
+        },
+        "unavailable_reason": {
+          "const": "SYNTHETIC_NO_REAL_IDENTITY"
+        }
+      }
+    },
+    "observation": {
+      "$comment": "Ordered by array position. Future checks must require contiguous matching ordinals, correct task and event/pair sequence, named next stop, all preconditions and retained first UNKNOWN. No temporal kernel or custody validation is expressed or claimed here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinal",
+        "transition_id",
+        "event",
+        "task_token",
+        "real_identity",
+        "proposed_action",
+        "required_next_stop",
+        "facts",
+        "bindings"
+      ],
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "transition_id": {
+          "$ref": "#/$defs/transition"
+        },
+        "event": {
+          "enum": [
+            "INITIAL_SIGSTOP",
+            "RELEVANT_ENTRY",
+            "RELEVANT_EXIT",
+            "NONRELEVANT_ENTRY",
+            "NONRELEVANT_EXIT",
+            "CLONE",
+            "FORK",
+            "VFORK_ENTRY",
+            "VFORK_EVENT",
+            "EXEC_ENTRY",
+            "EXEC_EVENT",
+            "DETHREAD_OBSERVED",
+            "EXIT_EVENT",
+            "FINAL_DEATH",
+            "MISSING_OBSERVATION",
+            "TRUNCATED_OBSERVATION",
+            "AMBIGUOUS_OBSERVATION",
+            "UNEXPECTED_TASK",
+            "SIGNAL_OR_RESUME_FAILURE",
+            "LIMIT_ACCOUNTING",
+            "GUARDIAN_FAILURE",
+            "OBSERVER_LOSS",
+            "ADMISSION_REFUSED",
+            "TERMINAL_HANDLING"
+          ]
+        },
+        "task_token": {
+          "enum": [
+            "TASK_A",
+            "TASK_B",
+            "TASK_C",
+            "NO_TASK_OBSERVED"
+          ]
+        },
+        "real_identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "proposed_action": {
+          "enum": [
+            "SYSCALL_ZERO",
+            "HOLD_AND_BIND",
+            "WAIT_CHILD_STOP",
+            "EXIT_DRAIN_ZERO",
+            "REMOVE_AFTER_DEATH",
+            "NO_RESUME",
+            "REQUEST_KILL_REAP"
+          ]
+        },
+        "required_next_stop": {
+          "enum": [
+            "EXEC_ENTRY",
+            "CALLER_EXIT_OR_DECLARED_EVENT",
+            "PAIRED_SYSCALL_STOP",
+            "BOTH_TASKS_STOPPED",
+            "EXEC_EVENT",
+            "SCHEDULER_DECISION",
+            "FINAL_DEATH",
+            "TERMINAL_ONLY",
+            "NONE"
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        },
+        "limit_attempt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "prior_value",
+            "attempted_value",
+            "guard_checked_before_reservation",
+            "reservation_performed",
+            "commit_performed",
+            "baseline"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "TASKS",
+                "RECORDS",
+                "TRACE_BYTES",
+                "PATH_UTF8_BYTES"
+              ]
+            },
+            "prior_value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 262144
+            },
+            "attempted_value": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 262145
+            },
+            "candidate_task": {
+              "const": "TASK_Q"
+            },
+            "guard_checked_before_reservation": {
+              "const": true
+            },
+            "reservation_performed": {
+              "const": false
+            },
+            "commit_performed": {
+              "const": false
+            },
+            "baseline": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "live_tasks",
+                "committed_records",
+                "serialized_trace_bytes"
+              ],
+              "properties": {
+                "live_tasks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                "committed_records": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "serialized_trace_bytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 262144
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "$comment": "Static oracle proposal only; ACCOUNTED_FRAGMENT never means runtime PASS. The first-UNKNOWN ordinal must refer to the actual earliest violation under future semantic checks, and UNKNOWN must absorb every later observation. This schema does not compute that result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "reason_code",
+        "first_unknown_ordinal"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "ACCOUNTED_FRAGMENT",
+            "UNKNOWN"
+          ]
+        },
+        "reason_code": {
+          "$ref": "#/$defs/reason"
+        },
+        "first_unknown_ordinal": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4096
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "ACCOUNTED_FRAGMENT"
+              }
+            },
+            "required": [
+              "classification"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason_code": {
+                "const": "ACCOUNTED_SYNTHETIC_FRAGMENT"
+              },
+              "first_unknown_ordinal": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason_code": {
+                "not": {
+                  "const": "ACCOUNTED_SYNTHETIC_FRAGMENT"
+                }
+              },
+              "first_unknown_ordinal": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              }
+            }
+          }
+        }
+      ]
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "scope",
+        "scenario",
+        "responsibility_ids",
+        "transition_ids",
+        "invariant_ids",
+        "assumptions",
+        "observations",
+        "expected",
+        "initial_state"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^C(0[1-9]|[1-5][0-9]|6[0-4])$"
+        },
+        "scope": {
+          "const": "SYNTHETIC_FRAGMENT"
+        },
+        "scenario": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "responsibility_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/module"
+          }
+        },
+        "transition_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 13,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/transition"
+          }
+        },
+        "invariant_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/invariant"
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "NO_PRIOR_UNKNOWN",
+              "ONE_STOPPED_LEADER",
+              "TWO_STOPPED_TASKS",
+              "ROOT_OPTIONS_INSTALLED",
+              "CUSTODY_HELD_SYNTHETIC",
+              "RELEVANT_ENTRY_PENDING",
+              "SUPPORTED_EXEC_PENDING",
+              "NO_CAPTURE_PENDING",
+              "REGISTERED_EXIT_PENDING",
+              "GUARDIAN_REVIEWED_SYNTHETIC",
+              "COMMON_START_SYNTHETIC",
+              "NO_REAL_PREREQUISITES_ESTABLISHED"
+            ]
+          }
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/observation"
+          }
+        },
+        "expected": {
+          "$ref": "#/$defs/expected"
+        },
+        "initial_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "registered_tasks",
+            "pending_entry_task",
+            "pending_pair_token"
+          ],
+          "properties": {
+            "registered_tasks": {
+              "type": "array",
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "TASK_A",
+                  "TASK_B",
+                  "TASK_C",
+                  "TASK_D",
+                  "TASK_E",
+                  "TASK_F",
+                  "TASK_G",
+                  "TASK_H",
+                  "TASK_I",
+                  "TASK_J",
+                  "TASK_K",
+                  "TASK_L",
+                  "TASK_M",
+                  "TASK_N",
+                  "TASK_O",
+                  "TASK_P"
+                ]
+              }
+            },
+            "pending_entry_task": {
+              "$ref": "#/$defs/binding"
+            },
+            "pending_pair_token": {
+              "$ref": "#/$defs/pair_binding"
+            },
+            "pending_entry_conditions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "siblings_stopped",
+                "path_held",
+                "dirfd_held",
+                "nofollow_chain_held",
+                "custody_held",
+                "root_cwd_namespace_bound"
+              ],
+              "properties": {
+                "siblings_stopped": {
+                  "type": "boolean"
+                },
+                "path_held": {
+                  "type": "boolean"
+                },
+                "dirfd_held": {
+                  "type": "boolean"
+                },
+                "nofollow_chain_held": {
+                  "type": "boolean"
+                },
+                "custody_held": {
+                  "type": "boolean"
+                },
+                "root_cwd_namespace_bound": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "purported_exec_entry_task": {
+              "$ref": "#/$defs/binding"
+            },
+            "purported_exec_event_pending": {
+              "type": "boolean"
+            },
+            "exec_sibling_task": {
+              "$ref": "#/$defs/binding"
+            },
+            "exec_sibling_same_thread_group": {
+              "type": "boolean"
+            },
+            "registry_members_stopped": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "v1_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree",
+        "contract_sha256",
+        "schema_sha256",
+        "cases_sha256"
+      ],
+      "properties": {
+        "commit": {
+          "const": "6f46c0b865b7da72718383f88c6055256bd373c8"
+        },
+        "tree": {
+          "const": "365112949e20f26e22ff96522ffe7822c41f4869"
+        },
+        "contract_sha256": {
+          "const": "65ba3c2bf3103926fdc267cd5981ddef8e9a4461898d33eee354d65990cfa7ab"
+        },
+        "schema_sha256": {
+          "const": "45980b33896069b36867c89c5c1201417cd58cd7499c0a4b746152298c79582b"
+        },
+        "cases_sha256": {
+          "const": "e77ecadd559cf1d4d746680ca7ae2c0be3dfec74865435b53db2b2250858aafd"
+        }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unavailable_reason"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "TASK_A",
+                "TASK_B",
+                "TASK_C"
+              ]
+            }
+          ]
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/unavailable"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unavailable_reason": {
+                "$ref": "#/$defs/unavailable"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "unavailable_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pair_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unavailable_reason"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            }
+          ]
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/unavailable"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "unavailable_reason": {
+                "$ref": "#/$defs/unavailable"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "unavailable_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent_event_stop_task",
+        "event_message_child_task",
+        "child_initial_stop_task",
+        "exec_entry_task",
+        "exec_former_tid_task",
+        "pending_entry_task",
+        "exit_task",
+        "pair_token",
+        "parent_wait_task"
+      ],
+      "properties": {
+        "parent_event_stop_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "event_message_child_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "child_initial_stop_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "exec_entry_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "exec_former_tid_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "pending_entry_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "exit_task": {
+          "$ref": "#/$defs/binding"
+        },
+        "pair_token": {
+          "$ref": "#/$defs/pair_binding"
+        },
+        "parent_wait_task": {
+          "$ref": "#/$defs/binding"
+        }
+      }
+    }
+  }
+}
