@@ -1,0 +1,8 @@
+{
+  "name": "observer-offline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 observer.test.mjs"
+  }
+}
