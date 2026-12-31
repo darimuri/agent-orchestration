@@ -99,6 +99,7 @@ services:
       context: .
       dockerfile: ${DISPATCHER_DOCKERFILE:-docker/Dockerfile.claude}
       args:
+        NODE_BASE_IMAGE: ${AGENT_NODE_BASE_IMAGE:-node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214}
         BUZZ_SPRIG_IMAGE: ${AGENT_BUZZ_SPRIG_IMAGE:-ghcr.io/block/buzz-sprig:sha-6530b58@sha256:17facfc7608d8ddb33bc056c9aaba1098f4ef6abe5655702fbfd7584d1f74d76}
         CLAUDE_CODE_VERSION: ${AGENT_CLAUDE_CODE_VERSION:-2.1.278}
         CLAUDE_ACP_VERSION: ${AGENT_CLAUDE_ACP_VERSION:-0.79.0}
@@ -139,6 +140,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.codex
       args:
+        NODE_BASE_IMAGE: ${AGENT_NODE_BASE_IMAGE:-node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214}
         BUZZ_SPRIG_IMAGE: ${AGENT_BUZZ_SPRIG_IMAGE:-ghcr.io/block/buzz-sprig:sha-6530b58@sha256:17facfc7608d8ddb33bc056c9aaba1098f4ef6abe5655702fbfd7584d1f74d76}
         CODEX_VERSION: ${AGENT_CODEX_VERSION:-0.163.0}
         CODEX_ACP_VERSION: ${AGENT_CODEX_ACP_VERSION:-2.2.2}
@@ -177,6 +179,7 @@ services:
       context: .
       dockerfile: ${REVIEWER_DOCKERFILE:-docker/Dockerfile.claude}
       args:
+        NODE_BASE_IMAGE: ${AGENT_NODE_BASE_IMAGE:-node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214}
         BUZZ_SPRIG_IMAGE: ${AGENT_BUZZ_SPRIG_IMAGE:-ghcr.io/block/buzz-sprig:sha-6530b58@sha256:17facfc7608d8ddb33bc056c9aaba1098f4ef6abe5655702fbfd7584d1f74d76}
         CLAUDE_CODE_VERSION: ${AGENT_CLAUDE_CODE_VERSION:-2.1.278}
         CLAUDE_ACP_VERSION: ${AGENT_CLAUDE_ACP_VERSION:-0.79.0}
@@ -218,6 +221,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.codex
       args:
+        NODE_BASE_IMAGE: ${AGENT_NODE_BASE_IMAGE:-node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214}
         BUZZ_SPRIG_IMAGE: ${AGENT_BUZZ_SPRIG_IMAGE:-ghcr.io/block/buzz-sprig:sha-6530b58@sha256:17facfc7608d8ddb33bc056c9aaba1098f4ef6abe5655702fbfd7584d1f74d76}
         CODEX_VERSION: ${AGENT_CODEX_VERSION:-0.163.0}
         CODEX_ACP_VERSION: ${AGENT_CODEX_ACP_VERSION:-2.2.2}

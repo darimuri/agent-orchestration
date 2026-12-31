@@ -12,6 +12,17 @@ fi
 
 readonly claude_image="${1:-local/buzz-agent-claude:${AGENT_CLAUDE_CODE_VERSION:-2.1.278}}"
 readonly codex_image="${2:-local/buzz-agent-codex:${AGENT_CODEX_VERSION:-0.163.0}}"
+# These checks run only when the owner separately runs candidate image smoke.
+readonly expected_node_base="${AGENT_NODE_BASE_IMAGE:-node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214}"
+readonly expected_node_version="${AGENT_NODE_EXPECTED_VERSION:-26.15.1}"
+readonly expected_node_abi="${AGENT_NODE_EXPECTED_ABI:-147}"
+for image in "${claude_image}" "${codex_image}"; do
+  actual_base="$(docker image inspect --format '{{index .Config.Labels "org.buzz-agent.node-base-image"}}' "${image}")"
+  [[ "${actual_base}" == "${expected_node_base}" ]] || { printf 'Node base label mismatch\n' >&2; exit 1; }
+  docker run --rm --network none --read-only --entrypoint node "${image}" -e \
+    'if (process.versions.node !== process.argv[1] || process.versions.modules !== process.argv[2] || process.getuid() !== 10001) process.exit(1)' \
+    "${expected_node_version}" "${expected_node_abi}"
+done
 # No credentials or runtime mounts: verify direct and ACP-selected Codex.
 docker run --rm --network none --read-only \
   --tmpfs /tmp:rw,nosuid,nodev,size=64m,uid=10001,gid=10001 \

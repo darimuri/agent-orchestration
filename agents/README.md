@@ -415,6 +415,10 @@ assertions now fail immediately so a later successful command cannot mask failur
 
 ### Host build and verification (no rollout)
 
+The default agent base is `node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214`, shared by both Dockerfiles, the four Compose build maps and both direct builds. `AGENT_NODE_BASE_IMAGE` overrides it consistently. The image label records the declared build input; it is not independent proof of the actual resolved parent. For an approved candidate build, independently verify the resolved base and image provenance, then run the existing isolated smoke: it checks the declared base label, Node version, module ABI and UID in both images. Defaults are Node `26.15.1` and module ABI `147`; if intentionally updating the base, review and set `AGENT_NODE_EXPECTED_VERSION` and `AGENT_NODE_EXPECTED_ABI` to match the newly verified release. A source-only check does not establish the candidate's version or ABI.
+
+For an upgrade, independently verify the release and OCI digest, update the shared defaults and static tests together, and build only separately tagged candidate images after approval. Preserve the previously reviewed digest and image IDs for rollback; rolling back requires a separately approved build or deployment decision. Pinning the Node base does not make apt or npm inputs fully reproducible. The digest is a multi-platform index; verify the chosen platform's child digest during candidate qualification.
+
 Use a clean checkout at the reviewed PR head and a dedicated test `.env` copied from
 `.env.example` with the pins above. Do not source operational credentials or overwrite
 operational image tags. The build script accepts explicit Claude and Codex image

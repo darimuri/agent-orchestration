@@ -98,7 +98,14 @@ test('delivery refuses names, directories, symlinks, hardlinks, FIFO and public/
 });
 test('delivery refuses socket entries without opening their contents',async t=>{
  const net=await import('node:net');const f=fixture(t),dir=journal(f),validate=await deliveryValidator(),server=net.createServer();
- await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(path.join(dir,recordName),resolve);});t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const socketPath=path.join(f.root,'socket'),recordPath=path.join(dir,recordName);
+ assert.equal(validate(f.paths.home,identity),true);
+ // Bind at a short address, then move the socket to the exact record filename.
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socketPath,resolve);});
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ fs.renameSync(socketPath,recordPath);
+ fs.chmodSync(recordPath,0o600);
+ assert(fs.lstatSync(recordPath).isSocket());
  assert.throws(()=>validate(f.paths.home,identity));
 });
 test('delivery metadata owner/GID/identity drift fails closed with opaque data retained',async t=>{
