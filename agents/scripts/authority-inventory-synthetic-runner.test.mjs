@@ -6,7 +6,7 @@ import { modelQualificationRun } from './authority-inventory-synthetic-runner.mj
 const binding = { boot: 'test-boot', session: 'test-session', attempt: 'test-attempt' };
 function trace() {
   return {
-    version: 1,
+    version: 2,
     kind: 'synthetic_qualification_trace',
     anchor: { ...binding, issuedMs: 100, deadlineMs: 60100, attemptsUsed: 0 },
     proofs: {
@@ -20,7 +20,7 @@ function trace() {
         {
           ...binding, type: 'settle', id, atMs: start + 50,
           stdoutBytes: 10, stderrBytes: 1, exitCode: 0, signal: null, truncated: false,
-          cpuMs: 20, peakMemoryBytes: 4096, peakTasks: 1, domainEmpty: true,
+          cpuUsageBeforeUsec: 100_000, cpuUsageAfterUsec: 120_000, peakMemoryBytes: 4096, peakTasks: 1, domainEmpty: true,
         },
       ];
     }),
@@ -102,12 +102,12 @@ test('treats the exact command deadline as expired', () => {
 test('accepts exact output and resource caps but rejects one unit over', () => {
   const input = trace();
   Object.assign(input.events[1], {
-    stdoutBytes: 255, stderrBytes: 1, cpuMs: 2000, peakMemoryBytes: 67108864, peakTasks: 8,
+    stdoutBytes: 255, stderrBytes: 1, peakMemoryBytes: 67108864, peakTasks: 8,
   });
   assert.equal(run(input).status, 'SYNTHETIC_COMPLETE');
   input.events[1].stderrBytes++;
   blocked(input, 'OUTPUT_LIMIT', 1, 0);
-  for (const field of ['cpuMs', 'peakMemoryBytes', 'peakTasks']) {
+  for (const field of ['peakMemoryBytes', 'peakTasks']) {
     const excess = trace();
     excess.events[1][field] = input.events[1][field] + 1;
     blocked(excess, 'RESOURCE_LIMIT_OR_UNKNOWN', 1, 0);
@@ -115,6 +115,32 @@ test('accepts exact output and resource caps but rejects one unit over', () => {
   const mountInfo = trace();
   mountInfo.events[7].stdoutBytes = 16384;
   blocked(mountInfo, 'OUTPUT_LIMIT', 4, 3);
+});
+
+test('CPU is a settled per-command delta with an inclusive two-second criterion', () => {
+  const input = trace();
+  const settled = input.events[1];
+  settled.cpuUsageBeforeUsec = 3_000_000;
+  settled.cpuUsageAfterUsec = 5_000_000;
+  assert.equal(run(input).status, 'SYNTHETIC_COMPLETE');
+  settled.cpuUsageAfterUsec++;
+  blocked(input, 'CPU_SETTLEMENT_LIMIT', 1, 0);
+  settled.domainEmpty = false;
+  blocked(input, 'DOMAIN_NOT_CONFIRMED_EMPTY', 1, 0);
+});
+
+test('missing, invalid, or regressing CPU accounting prevents the next observation', () => {
+  for (const value of [null, -1, 99_999, 120_000.5]) {
+    const input = trace();
+    input.events[1].cpuUsageAfterUsec = value;
+    blocked(input, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
+  }
+  const missing = trace();
+  delete missing.events[1].cpuUsageBeforeUsec;
+  blocked(missing, 'INVALID_SETTLEMENT', 1, 0);
+  const legacy = trace();
+  legacy.version = 1;
+  blocked(legacy, 'INVALID_TRACE', 0, 0);
 });
 
 test('rejects failed exits, signals, truncation, and unconfirmed tree settlement', () => {
