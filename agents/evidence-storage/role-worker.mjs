@@ -2,23 +2,39 @@
 // The owner bootstrap supplies just this role's credentials/clock/evidence; the
 // parent receives only its private channel, never these functions or their values.
 import {createAwsCapability} from './aws-sdk-provider.mjs';
-import {decoded,context} from './readback.mjs';
+import {decoded,context,digest} from './readback.mjs';
 import {PROVIDER_SCHEMA} from './aws-sdk-provider.mjs';
-export function createRoleWorker({role,runtimeJSON,profileJSON,ownerJSON,planJSON,attemptJSON,configJSON,caBytes,credentials,clock,creationEvidence,testHooks,onUnknown,byteOnly=false}) {
+import {byteNetworkPolicy} from './byte-network.mjs';
+export function createRoleWorker({role,runtimeJSON,profileJSON,ownerJSON,planJSON,attemptJSON,configJSON,
+ caBytes,credentials,clock,creationEvidence,testHooks,onUnknown,byteOnly=false,network,networkGuard}) {
  if(!['uploader','verifier','observer'].includes(role)||typeof credentials!=='function'||typeof clock!=='function'||
-  (!byteOnly&&typeof creationEvidence!=='function'))throw Error('ROLE_UNKNOWN');
+  (!byteOnly&&network===undefined&&typeof creationEvidence!=='function'))throw Error('ROLE_UNKNOWN');
  const c=context(runtimeJSON,profileJSON,ownerJSON,planJSON,attemptJSON,clock);
- let cap;
+ let cap,verifyRoleNetwork;
  try {
   const config=decoded(configJSON,PROVIDER_SCHEMA),p=c.profile;
   const expected={role,endpoint:p.endpoint,bucket:c.plan.bucket,key:c.plan.key,caDigest:p.tls.approvedCaDigest,expectedBytes:c.plan.expectedBytes,expectedSha256:c.plan.expectedSha256,memoryBytes:p.stream.memoryBytes,issuedMonotonicMs:c.plan.issuedMonotonicMs,originalDeadlineMonotonicMs:c.plan.originalDeadlineMonotonicMs,bootDigest:c.plan.bootDigest,validUntilEpochMs:p.validUntilEpochMs,creationEvidenceDigest:p.retention.creationEvidenceDigest,clockEvidenceDigest:p.retention.clockEvidenceDigest,...c.runtime[role]};
   for(const [key,value]of Object.entries(expected))if(config[key]!==value)throw Error('ROLE_UNKNOWN');
-  cap=createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHooks,byteOnly});
+  if(network!==undefined){
+   if(typeof networkGuard?.verifyRoleEnforcement!=='function')throw Error('ROLE_UNKNOWN');
+   const policy=byteNetworkPolicy(network,c.plan.expectedBytes);
+   const binding=Object.freeze({
+    ...policy,policyDigest:digest(policy),role,...c.runtime[role],
+    bootDigest:c.plan.bootDigest,originalPlanDigest:digest(c.plan),
+    deadlineMonotonicMs:c.plan.originalDeadlineMonotonicMs,
+   });
+   verifyRoleNetwork=signal=>networkGuard.verifyRoleEnforcement(binding,signal);
+  }
+  cap=createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHooks,
+   byteOnly,network,verifyRoleNetwork});
  }finally{c.close();}
  let busy=false,dead=false;const unknownListeners=new Set();
  const poison=()=>{dead=true;try{onUnknown?.();}catch{}for(const listener of unknownListeners){try{listener();}catch{}}};
  return Object.freeze({
   byteOnly,
+  async confirmByteOnly(signal){
+   if(!byteOnly||(verifyRoleNetwork&&await verifyRoleNetwork(signal)!==true))throw Error('ROLE_UNKNOWN');
+  },
   onUnknown(listener){if(typeof listener!=='function')throw Error('ROLE_UNKNOWN');unknownListeners.add(listener);},
   async request(descriptor,{signal,body}={}) {
    if(busy||dead)throw Error('ROLE_UNKNOWN');busy=true;
@@ -47,6 +63,7 @@ export function serveRoleWorker({channel,worker}) {
   try {
    if(frame.type==='verify-byte-only') {
     if(sequence!==1||worker.byteOnly!==true)throw Error('ROLE_UNKNOWN');
+    await worker.confirmByteOnly(controller.signal);
     send({type:'byte-only-ready'});
    }else if(frame.type==='request') {
     if(current&&!settled)throw Error('ROLE_UNKNOWN');

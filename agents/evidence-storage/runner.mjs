@@ -13,6 +13,7 @@ export function createEvidenceRunner({runtimeJSON,profileJSON,ownerJSON,clock,up
   try {
    if(!isRuntimeBoundary(boundary))throw Error('TRANSPORT_UNKNOWN');
    c=context(runtimeJSON,profileJSON,ownerJSON,planJSON,attemptJSON,clock);
+   boundary.checkEndpoint(c.profile.endpoint);
    if(boundary.binding()!==JSON.stringify(c.plan))throw Error('ORIGINAL_ATTEMPT_MISMATCH');
    if(!(body instanceof Uint8Array)||body.byteLength!==c.plan.expectedBytes||createHash('sha256').update(body).digest('hex')!==c.plan.expectedSha256)throw Error('BODY_MISMATCH');
    // Burn durable authority before external admission/worker startup. The adapter

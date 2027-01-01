@@ -10,6 +10,7 @@ import {S3Client,PutObjectCommand,GetObjectCommand,GetObjectRetentionCommand,Get
 import {NodeHttpHandler} from '@smithy/node-http-handler';
 import {decoded,digest,version,frozen,knownObservation} from './readback.mjs';
 import {CLOCK_SCHEMA} from './contract.mjs';
+import {byteNetworkPolicy} from './byte-network.mjs';
 const exact=x=>({exact:x});
 export const SDK_OVERHEAD_BYTES=33554432; // conservative admission reserve, NOT RSS proof
 export const PROVIDER_SCHEMA=frozen({version:exact(2),role:{oneOf:['uploader','verifier','observer']},endpoint:'text',bucket:'text',key:'text',region:'text',addressing:exact('path'),providerRef:'digest',transportRef:'digest',principalDigest:'digest',custodyDigest:'digest',caDigest:'digest',creationEvidenceDigest:'digest',clockEvidenceDigest:'digest',expectedBytes:'integer',expectedSha256:'digest',memoryBytes:'integer',issuedMonotonicMs:'integer',originalDeadlineMonotonicMs:'integer',bootDigest:'digest',validUntilEpochMs:'integer'});
@@ -23,9 +24,13 @@ const encodePath=s=>s.split('/').map(encodeURIComponent).join('/');
 const quiet=frozen({trace(){},debug(){},info(){},warn(){},error(){}});
 // testHandler is trusted code for disconnected serializer tests ONLY. Its TLS
 // assertions remain SYNTHETIC; callers cannot mistake it for an authenticated peer.
-export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler,testHooks,byteOnly=false}) {
+export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler,testHooks,
+ byteOnly=false,network,verifyRoleNetwork}) {
  const c=frozen(decoded(configJSON,PROVIDER_SCHEMA)),u=new URL(c.endpoint);
- if(typeof byteOnly!=='boolean'||(byteOnly&&(c.role!=='verifier'||(!testHandler&&
+ const networkPolicy=network===undefined?undefined:byteNetworkPolicy(network,c.expectedBytes);
+ if(networkPolicy&&(networkPolicy.endpoint!==c.endpoint||testHandler||testHooks||
+  typeof verifyRoleNetwork!=='function'||(c.role!=='uploader'&&!byteOnly)))fail();
+ if(typeof byteOnly!=='boolean'||(byteOnly&&(c.role!=='verifier'||(!networkPolicy&&!testHandler&&
   !['handler','rawSocket','tlsSocket'].every(name=>typeof testHooks?.[name]==='function')))))fail();
  const allowedOperations=byteOnly?['GET_EXACT_VERSION']:operations[c.role];
  if(u.protocol!=='https:'||u.origin!==c.endpoint||u.username||u.password||/[\\%]/.test(c.endpoint)||!u.hostname||!/^[-a-z0-9]+$/.test(c.region)||!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.bucket)||!c.key.split('/').every(x=>/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/.test(x)&&x!=='.'&&x!=='..'))fail();
@@ -70,7 +75,7 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
    let raw,secure;
    try {
     raw=testHooks?testHooks.rawSocket():new net.Socket();observe(s,raw,true);
-    raw.connect({host:u.hostname,port:Number(u.port||443),autoSelectFamily:false});
+    raw.connect({host:networkPolicy?.address??u.hostname,port:Number(u.port||443),autoSelectFamily:false});
     const settings={...options,ca,rejectUnauthorized:true,servername:u.hostname,checkServerIdentity:(name,cert)=>name===u.hostname?tls.checkServerIdentity(name,cert):Error('TLS_IDENTITY'),autoSelectFamily:false,socket:raw};
     secure=testHooks?testHooks.tlsSocket(settings):tls.connect(settings);
     if(secure!==raw)observe(s,secure,false);
@@ -121,6 +126,7 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
    return Readable.from((async function*(){let count=0,total=0,tail='';const iterator=source?.[Symbol.asyncIterator]?.();if(!iterator)fail();try{for(;;){const item=await wait(()=>iterator.next());if(item.done)break;const b=item.value;if(!(b instanceof Uint8Array)||!b.length||b.length>65536||++count>1024||(total+=b.length)>limit)fail();if(op!=='GET_EXACT_VERSION'){const text=tail+Buffer.from(b).toString('latin1');if(/<!DOCTYPE|<!ENTITY/i.test(text))fail();tail=text.slice(-16);}yield b;}}finally{source?.destroy?.();}})());
   }
   try {
+   if(networkPolicy&&await wait(()=>verifyRoleNetwork(controller.signal))!==true)fail();
    if(!cachedCredentials){const v=await wait(()=>credentials());if(!v||typeof v.accessKeyId!=='string'||typeof v.secretAccessKey!=='string'||!v.accessKeyId.length||!v.secretAccessKey.length||v.accessKeyId.length>2048||v.secretAccessKey.length>2048||(v.sessionToken!==undefined&&(typeof v.sessionToken!=='string'||v.sessionToken.length>2048)))fail();const expiry=v.expiration?.getTime?.()??c.validUntilEpochMs;if(!Number.isSafeInteger(expiry)||expiry<=check().nowEpochMs+remaining)fail();cachedCredentials=Object.freeze({accessKeyId:v.accessKeyId,secretAccessKey:v.secretAccessKey,...(v.sessionToken?{sessionToken:v.sessionToken}:{}),expiration:new Date(expiry)});}
    if(cachedCredentials.expiration.getTime()<=check().nowEpochMs+remaining)fail();
    agent=ownedAgent(s);

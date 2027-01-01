@@ -38,6 +38,23 @@ test('pinned real SDK serializes one conditional fixed-length SHA256 PUT with no
  const req=f.sent[0],h=req.headers;assert.equal(req.method,'PUT');assert.equal(req.hostname,'evidence.example.invalid');assert.equal(req.port,8443);assert.equal(h['if-none-match'],'*');assert.equal(h['content-length'],'6');assert.equal(h['x-amz-content-sha256'],hash(f.body));assert(!Object.keys(h).some(k=>k.startsWith('x-amz-object-lock')));assert.equal(cap.transport.observationSource,'SYNTHETIC_SDK_HANDLER');
  await assert.rejects(()=>f.call(cap));assert.equal(f.sent.length,1);cap.destroy();
 });
+test('guarded SDK calls refuse before credentials or sockets when the role guard is absent or lost',async()=>{
+ for(const role of ['uploader','verifier']){
+  const f=fixture(role),network={endpoint:f.c.endpoint,address:'192.0.2.1',maxTxBytes:8192,maxRxBytes:8192};
+  const options={...f.options(),testHandler:undefined,network,byteOnly:role==='verifier'};
+  assert.throws(()=>createAwsCapability(options),/TRANSPORT_UNKNOWN/);
+  assert.throws(()=>createAwsCapability({...options,verifyRoleNetwork:()=>true,testHandler:f.handler}),/TRANSPORT_UNKNOWN/);
+  const cap=createAwsCapability({...options,verifyRoleNetwork:async()=>false});
+  let token;
+  await assert.rejects(()=>cap.transport.request(f.descriptor(role==='uploader'?'PUT':'GET_EXACT_VERSION'),{
+   provider:cap.provider,signal:new AbortController().signal,body:role==='uploader'?f.body:undefined,
+   onLifecycle:value=>{token=value;},
+  }));
+  assert.equal((await cap.awaitLifecycle(token)).socketAttempts,0);
+  assert.equal(f.credentialCalls,0);
+  cap.destroy();
+ }
+});
 test('exact-version SDK GET/retention and observer XML mapping use only approved operations',async()=>{
  const f=fixture('verifier'),cap=f.cap(),get=await f.call(cap,'GET_EXACT_VERSION');const m=JSON.parse(get.metadataJSON);assert.equal(m.versionId,'v1');assert.equal(m.creationUpperBoundEpochMs,f.time.nowEpochMs);let bytes=Buffer.alloc(0);for await(const b of get.body)bytes=Buffer.concat([bytes,b]);assert(bytes.equals(f.body));
  const retention=JSON.parse(await f.call(cap,'GET_RETENTION_EXACT_VERSION'));assert.equal(retention.mode,'COMPLIANCE');assert.equal(retention.retainUntilEpochMs,f.time.nowEpochMs+30*86400000);assert(f.sent.every(r=>r.query.versionId==='v1'));assert.equal(f.credentialCalls,1);

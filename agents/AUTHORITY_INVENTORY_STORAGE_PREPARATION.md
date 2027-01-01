@@ -80,11 +80,10 @@ without another PUT.
    after checking exact-version length and SHA-256. The test transport supplies
    no creation-time evidence. This function uses the existing inert v2
    plan, policy and durable readback claim and grants no execution authority.
-   The SDK and runner support this mode only in a synthetic boundary with
-   no-socket test hooks. They confirm verifier readiness before PUT and bound
-   the sequence to a conditional PUT and an exact-version GET. Before a live
-   profile can dispatch a PUT, it must verify that a qualified byte-only
-   capability is available. Full remote qualification remains blocked pending
+   The SDK and runner support this mode in a synthetic boundary with no-socket
+   test hooks and have a separately guarded operating path. Both confirm
+   verifier readiness before PUT and bound the sequence to a conditional PUT
+   and an exact-version GET. Full remote qualification remains blocked pending
    the separate retention/time evidence tracked in AGE #81.
 
 The first Node 22.23.3 fixture run sampled 22 concurrent threads across the
@@ -154,3 +153,34 @@ were 18 with zero limit hits, and the empty parent slice settled at
 with little headroom to the 60 MiB early-stop trigger. Host-side observation
 and logging are outside that cgroup total. The result does not establish a
 worst-case limit or RustFS readiness.
+
+## Guarded operating path
+
+A non-synthetic byte-only boundary requires an approved HTTPS origin, a
+literal destination IP and independent transmit and receive byte budgets for
+the attempt. The SDK connects to the pinned address without a DNS lookup
+and verifies the original hostname and approved CA. Test handlers and socket
+hooks are incompatible with this path. Verifier readiness and both requests
+require an independently verified role binding covering the boot, original
+plan digest, deadline, origin and network limits.
+
+The host supervisor installs and verifies external network enforcement before
+role startup. The boundary reads the approved policy digest from the trusted
+watchdog's authority store, using the original plan digest, and checks the
+exact origin, pinned IP and byte limits against that approval. It must limit
+the attempt to two connection attempts, one
+open connection at a time, zero DNS requests, and directional wire-byte caps
+from connection setup through final close. The boundary verifies zero traffic
+at admission, verifies cumulative counters before and after each request, and
+requires a sealed, idle result after teardown. It passes the final counters,
+policy and attempt digests and closure proof to the independent receipt
+custodian once before returning a result. The custodian must confirm a
+create-only durable write within the original deadline. Missing, regressing,
+unsealed, refused, or over-budget observations, and receipt custody failures,
+leave the attempt UNKNOWN. Counters record enforcement evidence and never
+reopen a consumed claim.
+
+This source supplies the interface to the external network enforcer. Host
+configuration, wire budgets and the RustFS endpoint still require separate
+qualification. The default full v2 path continues to verify retention and
+bucket settings.
