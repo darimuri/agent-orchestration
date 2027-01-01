@@ -41,7 +41,7 @@ export function receiptProjection(raw) {
  return out;
 }
 export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,ownerJSON,networkApproval,
- nowMonotonicMs,io=fs,checkpoint=()=>{}}) {
+ networkClock,io=fs,checkpoint=()=>{}}) {
  if(!['UPLOAD','READBACK','NETWORK'].includes(stage)||typeof root!=='string'||!path.isAbsolute(root)||path.resolve(root)!==root||root==='/')deny();
  const plan=decoded(planJSON,PLAN_SCHEMA),anchor=decoded(attemptJSON,ATTEMPT_SCHEMA),owner=decoded(ownerJSON,OWNER_SCHEMA);
  // These must be supplied by a trusted custodian, not reconstructed from receipts.
@@ -53,7 +53,7 @@ export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,own
   maxTxBytes:'integer',maxRxBytes:'integer',
  }):undefined;
  if(approval&&(approval.maxTxBytes<=plan.expectedBytes||approval.maxRxBytes<=plan.expectedBytes||
-  typeof nowMonotonicMs!=='function'))deny();
+  typeof networkClock!=='function'))deny();
  const original=JSON.stringify({version:2,stage,plan:parseContractJSON(planJSON),anchor,owner,
   ...(approval?{networkApproval:approval}:{})});if(Buffer.byteLength(original)>32768)deny();
  let consumed=false,claimed=false,receiptTried=false;
@@ -112,9 +112,12 @@ export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,own
     result.deadlineMonotonicMs!==plan.originalDeadlineMonotonicMs||!(signal instanceof AbortSignal)||
     result.txBytes>approval.maxTxBytes||result.rxBytes>approval.maxRxBytes||
     ['bindingDigest','policyDigest','namespaceDigest','rulesetDigest'].some(key=>result[key]!==approval[key]))deny();
+   let last=plan.issuedMonotonicMs;
    const checkDeadline=()=>{
-    const now=nowMonotonicMs();
-    if(!Number.isSafeInteger(now)||now<plan.issuedMonotonicMs||now>=plan.originalDeadlineMonotonicMs)deny();
+    const {bootDigest,nowMonotonicMs}=networkClock();
+    if(bootDigest!==plan.bootDigest||!Number.isSafeInteger(nowMonotonicMs)||
+     nowMonotonicMs<last||nowMonotonicMs>=plan.originalDeadlineMonotonicMs)deny();
+    last=nowMonotonicMs;
    };
    return createRecord('receipt.json',JSON.stringify({version:2,stage,originalPlanDigest:anchor.originalPlanDigest,result}),signal,checkDeadline);
   }

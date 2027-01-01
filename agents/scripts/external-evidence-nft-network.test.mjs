@@ -56,10 +56,14 @@ function fixture(t,{checkpoint}={}) {
   bindingDigest:approval.bindingDigest,namespaceDigest:approval.namespaceDigest,activeConnections:0,connectionAttempts:0,
   sealed:false,isolated:true,rolesCanConfigure:false,
  };
- let now=100;
+ let now=101,bootDigest=plan.bootDigest;
  const options={
   root,identity:statSync(root),stage:'NETWORK',planJSON:json(plan),networkApproval:json(approval),
-  nowMonotonicMs:()=>now,checkpoint:point=>checkpoint?.(point,()=>{now=200;}),
+  networkClock:()=>({bootDigest,nowMonotonicMs:now}),
+  checkpoint:point=>checkpoint?.(point,fault=>{
+   if(fault==='boot')bootDigest=pin('f');
+   else now=fault==='regression'?100:200;
+  }),
   attemptJSON:json({...fill(ATTEMPT_SCHEMA),originalPlanDigest:binding.originalPlanDigest,
    attemptsUsed:0,attemptId:plan.attemptId,nonce:plan.nonce,originalIssuedMonotonicMs:100,
    originalDeadlineMonotonicMs:200}),
@@ -108,10 +112,10 @@ test('sealed nftables counters are written once to independent network custody',
 });
 
 test('late, cancelled or failed receipt writes do not grant acceptance or a second write',async t=>{
- for(const fault of ['late','cancelled','sync']){
+ for(const fault of ['late','cancelled','sync','boot','regression']){
   const f=fixture(t,{checkpoint(point,expire){
    if(point!=='file-sync:receipt.json')return;
-   if(fault==='late')expire();
+   if(['late','boot','regression'].includes(fault))expire(fault);
    if(fault==='sync')throw Error('fixture sync ambiguity');
   }});
   const adapter=f.create();
