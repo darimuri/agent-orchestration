@@ -1,5 +1,6 @@
 // A pure model for synthetic traces. It has no execution or admission authority.
 import { parsePreflightJSON } from './authority-inventory-preflight.mjs';
+import { matchesCpuDomainPlan, validCpuSnapshots, settledCpuUsec } from './authority-inventory-cpu-accounting.mjs';
 import { QUALIFICATION_PLAN } from './authority-inventory-qualification-packet.mjs';
 
 const { budget, observations } = QUALIFICATION_PLAN;
@@ -37,17 +38,22 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
     return block('INVALID_TRACE');
   }
   if (!own(trace, ['version', 'kind', 'anchor', 'proofs', 'events']) ||
-      trace.version !== 2 || trace.kind !== 'synthetic_qualification_trace' ||
+      trace.version !== 3 || trace.kind !== 'synthetic_qualification_trace' ||
       !Array.isArray(trace.events) || trace.events.length > 2 * observations.length + 1) {
     return block('INVALID_TRACE');
   }
   const { anchor, proofs, events } = trace;
-  if (!own(anchor, anchorKeys) || !own(originalAnchor, anchorKeys) ||
+  const fullAnchorKeys = [...anchorKeys, 'cpuDomains'];
+  if (!own(anchor, fullAnchorKeys) || !own(originalAnchor, fullAnchorKeys) ||
       !anchorKeys.every(key => anchor[key] === originalAnchor[key]) ||
       !bindings.every(key => syntheticId(anchor[key])) ||
       !uint(anchor.issuedMs) || !uint(anchor.deadlineMs) ||
       anchor.deadlineMs - anchor.issuedMs !== budget.wall_ms_total ||
-      anchor.attemptsUsed !== 0) {
+      anchor.attemptsUsed !== 0 ||
+      !own(anchor.cpuDomains, observations.map(({ id }) => id)) ||
+      !own(originalAnchor.cpuDomains, observations.map(({ id }) => id)) ||
+      !observations.every(({ id }) =>
+        matchesCpuDomainPlan(anchor.cpuDomains[id], originalAnchor.cpuDomains[id]))) {
     return block('INVALID_OR_CONSUMED_ANCHOR');
   }
   if (!own(proofs, requiredProofs) || !requiredProofs.every(key => proofs[key] === true)) {
@@ -56,6 +62,7 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
 
   let previousMs = anchor.issuedMs;
   let startedAt = null;
+  let cpuBaseline = null;
   for (const event of events) {
     if (!event || !uint(event.atMs) || !bindings.every(key => event[key] === anchor[key])) {
       return block('INVALID_EVENT_BINDING');
@@ -71,15 +78,19 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
     const observation = observations[completed];
     if (!observation || event.id !== observation.id) return block('UNEXPECTED_OBSERVATION');
     if (event.type === 'start') {
-      if (!own(event, [...common, 'id'])) return block('INVALID_START');
+      if (!own(event, [...common, 'id', 'cpuBaseline'])) return block('INVALID_START');
       if (startedAt !== null) return block('ALREADY_STARTED');
+      if (!validCpuSnapshots(originalAnchor.cpuDomains[event.id], event.cpuBaseline, event.atMs)) {
+        return block('CPU_ACCOUNTING_UNKNOWN');
+      }
+      cpuBaseline = event.cpuBaseline;
       startedAt = event.atMs;
       started++;
       continue;
     }
     if (event.type !== 'settle' || startedAt === null || !own(event, [
       ...common, 'id', 'stdoutBytes', 'stderrBytes', 'exitCode', 'signal', 'truncated',
-      'cpuUsageBeforeUsec', 'cpuUsageAfterUsec', 'peakMemoryBytes', 'peakTasks', 'domainEmpty',
+      'cpuFinal', 'cpuAttributionContinuous', 'peakMemoryBytes', 'peakTasks', 'domainEmpty',
     ])) return block('INVALID_SETTLEMENT');
 
     if (event.atMs - startedAt >= budget.wall_ms_per_command) return block('COMMAND_DEADLINE');
@@ -87,9 +98,13 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
         event.peakMemoryBytes > budget.memory_bytes ||
         event.peakTasks < 1 || event.peakTasks > budget.processes_total) return block('RESOURCE_LIMIT_OR_UNKNOWN');
     if (event.domainEmpty !== true) return block('DOMAIN_NOT_CONFIRMED_EMPTY');
-    if (![event.cpuUsageBeforeUsec, event.cpuUsageAfterUsec].every(uint) ||
-        event.cpuUsageAfterUsec < event.cpuUsageBeforeUsec) return block('CPU_ACCOUNTING_UNKNOWN');
-    const cpuUsec = event.cpuUsageAfterUsec - event.cpuUsageBeforeUsec;
+    // These assertions are synthetic inputs, not runtime proof of containment.
+    if (event.cpuAttributionContinuous !== true ||
+        !validCpuSnapshots(originalAnchor.cpuDomains[event.id], event.cpuFinal, event.atMs)) {
+      return block('CPU_ACCOUNTING_UNKNOWN');
+    }
+    const cpuUsec = settledCpuUsec(cpuBaseline, event.cpuFinal);
+    if (cpuUsec === null) return block('CPU_ACCOUNTING_UNKNOWN');
     if (cpuUsec > budget.cpu_seconds_per_command * 1_000_000) return block('CPU_SETTLEMENT_LIMIT');
     if (event.exitCode !== 0 || event.signal !== null || event.truncated !== false) {
       return block('FAILED_OR_TRUNCATED_OUTPUT');
@@ -102,6 +117,7 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
     outputBytes += bytes;
     completed++;
     startedAt = null;
+    cpuBaseline = null;
   }
   if (completed !== observations.length) return block('INCOMPLETE_TRACE');
   return result('SYNTHETIC_COMPLETE');

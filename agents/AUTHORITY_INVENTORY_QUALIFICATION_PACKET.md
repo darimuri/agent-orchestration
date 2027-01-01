@@ -93,6 +93,16 @@ overshoot of the acceptance threshold always fails qualification, even if within
 the separate tolerance. The synthetic model only evaluates the supplied
 settlement evidence and retains BLOCKED; it starts no processes.
 
+The synthetic trace pins three disjoint cgroup trees per observation for
+workload, supervision, and evidence work. It compares empty-domain baseline
+and settlement snapshots on the same synthetic time boundaries. Workload
+descendants are counted in their parent tree's cumulative usage. Aliased
+instances, ancestor/descendant paths, missing or nonempty snapshots, loss of
+continuous attribution, regressing counters, and unsafe sums stop the plan.
+For real qualification the snapshot source, complete attribution and end of
+evidence work must be independently established. A synthetic empty flag or
+instance label does not establish an attested operating-system boundary.
+
 The separate eight-command B1 plan retains its existing resource contract.
 Existing `FIXED.commands` eight-command B1 inventory is referenced only as a
 separate inert plan. Its getent/stat/namei/findmnt operations are not copied into
