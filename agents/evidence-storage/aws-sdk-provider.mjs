@@ -123,7 +123,31 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
    return {endpoint:c.endpoint,caDigest:c.caDigest,hostname:u.hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:digest({caDigest:c.caDigest,peerCertificateSha256:bytesHash(cert.raw),hostname:u.hostname})};
   }
   function bounded(source,limit) {
-   return Readable.from((async function*(){let count=0,total=0,tail='';const iterator=source?.[Symbol.asyncIterator]?.();if(!iterator)fail();try{for(;;){const item=await wait(()=>iterator.next());if(item.done)break;const b=item.value;if(!(b instanceof Uint8Array)||!b.length||b.length>65536||++count>1024||(total+=b.length)>limit)fail();if(op!=='GET_EXACT_VERSION'){const text=tail+Buffer.from(b).toString('latin1');if(/<!DOCTYPE|<!ENTITY/i.test(text))fail();tail=text.slice(-16);}yield b;}}finally{source?.destroy?.();}})());
+   return Readable.from((async function*(){
+    let count=0,total=0,tail='';
+    const iterator=source?.[Symbol.asyncIterator]?.();
+    if(!iterator)fail();
+    try {
+     for(;;){
+      const item=await wait(()=>iterator.next());
+      if(item.done)break;
+      const bytes=item.value;
+      if(!(bytes instanceof Uint8Array)||!bytes.length||(total+=bytes.length)>limit)fail();
+      if(op!=='GET_EXACT_VERSION'){
+       const text=tail+Buffer.from(bytes).toString('latin1');
+       if(/<!DOCTYPE|<!ENTITY/i.test(text))fail();
+       tail=text.slice(-16);
+      }
+      // Node may coalesce real TLS reads before the IPC consumer pulls.
+      // Keep the cumulative response and emitted IPC frames bounded.
+      if(bytes.length>65536&&!(networkPolicy&&op==='GET_EXACT_VERSION'))fail();
+      for(let offset=0;offset<bytes.length;offset+=65536){
+       if(++count>1024)fail();
+       yield bytes.subarray(offset,offset+65536);
+      }
+     }
+    }finally{source?.destroy?.();}
+   })());
   }
   try {
    if(networkPolicy&&await wait(()=>verifyRoleNetwork(controller.signal))!==true)fail();
