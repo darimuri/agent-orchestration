@@ -129,6 +129,13 @@ export function observation(raw, schema, c) {
 }
 export function version(v) { if (typeof v !== 'string' || !/^[A-Za-z0-9._~-]{1,256}$/.test(v) || v === 'null') refuse('VERSION_REQUIRED'); return v; }
 export function binding(c, role) { const p = c.plan, r = c.runtime[role]; return { version: 2, originalPlanDigest: digest(p), profileDigest: p.profileDigest, attemptId: p.attemptId, principalDigest: r.principalDigest, custodyDigest: r.custodyDigest, bucket: p.bucket, key: p.key }; }
+export const BYTE_READBACK_SCHEMA = frozen({
+ version: exact(2), originalPlanDigest: 'digest', profileDigest: 'digest',
+ attemptId: 'digest', principalDigest: 'digest', custodyDigest: 'digest',
+ bucket: 'text', key: 'text', outcome: exact('BYTE_MATCH_ONLY'),
+ versionId: 'text', bytes: 'integer', sha256: 'digest', completeBody: exact(true),
+ tlsEvidenceDigest: 'digest',
+});
 // API: createReadback({runtimeJSON,profileJSON,ownerJSON,verifier,observer,
 // attemptStore,clock}) returns async ({planJSON,attemptJSON,ackJSON}). Each factory
 // is single-use. clock returns bounded raw CLOCK JSON. attemptStore.consume must
@@ -144,7 +151,17 @@ export function binding(c, role) { const p = c.plan, r = c.runtime[role]; return
 // Original plan/anchor/ACK must remain under independently approved caller custody.
 // Independent factory receives verifier/observer capability only, never uploader.
 // No reconciliation/list/retry API. Caller retains original plan and known ACK.
-export function createReadback({ runtimeJSON, profileJSON, ownerJSON, verifier, observer, attemptStore, clock }) {
+export function createReadback(options) {
+ return readbackFactory(options, false);
+}
+
+// Source-only, injected byte verifier for disconnected qualification. Deliberately
+// not selected by the production-shaped runner, worker or SDK provider.
+export function createByteReadback(options) {
+ return readbackFactory(options, true);
+}
+
+function readbackFactory({ runtimeJSON, profileJSON, ownerJSON, verifier, observer, attemptStore, clock }, byteOnly) {
  let consumedLocally = false;
  return async ({ planJSON, attemptJSON, ackJSON }) => {
   let c, bodyHash, readBytes=0; const receipts = {};
@@ -157,14 +174,20 @@ export function createReadback({ runtimeJSON, profileJSON, ownerJSON, verifier, 
   try {
    c = context(runtimeJSON, profileJSON, ownerJSON, planJSON, attemptJSON, clock);
    if(typeof attemptStore?.consume!=='function'||typeof attemptStore?.persistResult!=='function')refuse('CUSTODY_UNKNOWN');
-   capabilityCheck(verifier,c.runtime.verifier); capabilityCheck(observer,c.runtime.observer);
-   if (verifier.provider === observer.provider && c.runtime.verifier.providerRef !== c.runtime.observer.providerRef) refuse('CUSTODY_SUBSTITUTION');
+   capabilityCheck(verifier,c.runtime.verifier);
+   if (!byteOnly) {
+    capabilityCheck(observer,c.runtime.observer);
+    if (verifier.provider === observer.provider && c.runtime.verifier.providerRef !== c.runtime.observer.providerRef) refuse('CUSTODY_SUBSTITUTION');
+   }
    const ack = validateAck(ackJSON,c);
    receipts.ack=ack; if(consumedLocally) refuse('ATTEMPT_CONSUMED'); consumedLocally=true;
    if(await c.wait(()=>attemptStore.consume(Object.freeze({stage:'READBACK',attemptId:c.plan.attemptId,nonce:c.plan.nonce,originalPlanDigest:c.attempt.originalPlanDigest}),c.signal))!==true)refuse('ATTEMPT_CONSUMED');claimed=true;
    const get = await c.request(verifier,'verifier','GET_EXACT_VERSION',ack.versionId,undefined,
     returned => { receipts.getObservation=knownObservation(returned?.metadataJSON); });
-   const meta = observation(get?.metadataJSON,{status:{exact:200},versionId:'text',contentLength:'integer',creationUpperBoundEpochMs:'integer',creationEvidenceDigest:'digest'},c);
+   const objectMetadata = {status:exact(200),versionId:'text',contentLength:'integer'};
+   const meta = observation(get?.metadataJSON, byteOnly ? objectMetadata : {
+    ...objectMetadata, creationUpperBoundEpochMs:'integer', creationEvidenceDigest:'digest',
+   },c);
    if(version(meta.versionId)!==ack.versionId || meta.contentLength!==c.plan.expectedBytes) refuse('BODY_MISMATCH');
    const iterator=get.body?.[Symbol.asyncIterator]?.(); if(!iterator) refuse('BODY_MISMATCH');
    receipts.getObservation={versionId:meta.versionId,contentLength:meta.contentLength,tlsEvidenceDigest:meta.tls.evidenceDigest};
@@ -174,6 +197,13 @@ export function createReadback({ runtimeJSON, profileJSON, ownerJSON, verifier, 
     bytes+=chunk.byteLength;if(bytes>c.plan.expectedBytes)refuse('RESOURCE_BOUND');hash.update(chunk);readBytes=bytes;
    }
    const sha256=hash.digest('hex'); receipts.bodyObservation={bytes,sha256,completeBody:true}; if(bytes!==c.plan.expectedBytes||sha256!==c.plan.expectedSha256)refuse('BODY_MISMATCH');
+   if (byteOnly) {
+    receipts.byteReadback = {
+     ...binding(c,'verifier'), outcome:'BYTE_MATCH_ONLY', versionId:meta.versionId,
+     bytes, sha256, completeBody:true, tlsEvidenceDigest:meta.tls.evidenceDigest,
+    };
+    return await finish(result([],receipts));
+   }
    const retention=observation(await c.request(verifier,'verifier','GET_RETENTION_EXACT_VERSION',ack.versionId),{status:{exact:200},versionId:'text',mode:'text',retainUntilEpochMs:'integer'},c);
    if(retention.versionId!==ack.versionId||retention.mode!=='COMPLIANCE'||meta.creationEvidenceDigest!==c.profile.retention.creationEvidenceDigest||meta.creationUpperBoundEpochMs>c.checkClock().nowEpochMs||!Number.isSafeInteger(meta.creationUpperBoundEpochMs+c.profile.retention.minimumDays*86400000)||retention.retainUntilEpochMs<meta.creationUpperBoundEpochMs+c.profile.retention.minimumDays*86400000||retention.retainUntilEpochMs<=c.checkClock().nowEpochMs)refuse('RETENTION_MISMATCH');
    receipts.retentionObservation={versionId:retention.versionId,mode:retention.mode,retainUntilEpochMs:retention.retainUntilEpochMs};

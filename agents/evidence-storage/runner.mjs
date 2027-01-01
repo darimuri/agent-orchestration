@@ -2,7 +2,7 @@
 // No credentials, process launching, filesystem, network or ambient discovery here.
 import {createHash} from 'node:crypto';
 import {createUploader} from './adapter.mjs';
-import {createReadback,context,failure,result} from './readback.mjs';
+import {createByteReadback,createReadback,context,failure,result} from './readback.mjs';
 import {isRuntimeBoundary} from './runtime-boundary.mjs';
 export function createEvidenceRunner({runtimeJSON,profileJSON,ownerJSON,clock,uploadStore,readbackStore,boundary}) {
  let used=false;
@@ -24,15 +24,26 @@ export function createEvidenceRunner({runtimeJSON,profileJSON,ownerJSON,clock,up
    await c.wait(()=>boundary.open());
    const original=Object.freeze({runtimeJSON,profileJSON,ownerJSON,planJSON,attemptJSON});
    const capability=async role=>{
-    const worker=await c.wait(()=>boundary.role(role,original));
+    const roleInput=boundary.byteOnly&&role==='verifier'?Object.freeze({...original,byteOnly:true}):original;
+    const worker=await c.wait(()=>boundary.role(role,roleInput));
     const r=c.runtime[role];return Object.freeze({provider:Object.freeze({providerRef:r.providerRef,principalDigest:r.principalDigest,custodyDigest:r.custodyDigest}),transport:Object.freeze({transportRef:r.transportRef,request:(descriptor,options)=>boundary.request(worker,role,descriptor,options)})});
    };
+   // Prove readiness before PUT, then release the preflight process. Readback
+   // starts with a fresh verifier after the uploader has exited.
+   if(boundary.byteOnly){
+    await capability('verifier');
+    await c.wait(()=>boundary.retireByteRole());
+   }
    const uploader=await capability('uploader');
    upload=await createUploader({runtimeJSON,profileJSON,ownerJSON,clock,attemptStore:claimedStore,uploader})({planJSON,attemptJSON,body});
    if(upload.errors.length||!upload.receipts.ack){boundary.poison();outcome=upload;}
    else {
-    boundary.check();const verifier=await capability('verifier'),observer=await capability('observer');
-    readback=await createReadback({runtimeJSON,profileJSON,ownerJSON,clock,attemptStore:readbackStore,verifier,observer})({planJSON,attemptJSON,ackJSON:JSON.stringify(upload.receipts.ack)});
+    boundary.check();
+    if(boundary.byteOnly)await c.wait(()=>boundary.retireByteRole());
+    const verifier=await capability('verifier');
+    const observer=boundary.byteOnly?undefined:await capability('observer');
+    const createVerifier=boundary.byteOnly?createByteReadback:createReadback;
+    readback=await createVerifier({runtimeJSON,profileJSON,ownerJSON,clock,attemptStore:readbackStore,verifier,observer})({planJSON,attemptJSON,ackJSON:JSON.stringify(upload.receipts.ack)});
     if(readback.errors.length){boundary.poison();outcome=readback;}else{boundary.check();outcome=readback;}
    }
   }catch{boundary?.poison?.();outcome=unknown();}

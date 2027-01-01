@@ -74,14 +74,17 @@ boundaries for itself, children, guardian, uploader and any external helpers.
 
 For this six-observation qualification, the owner-selected CPU policy is a
 per-command settlement criterion. The legacy budget field
-`cpu_seconds_per_command` retains the value 2. Compute the difference between
-the authenticated cumulative CPU counter before the command and after confirmed
-domain settlement, in microseconds without rounding. All attributable execution
-and helper CPU must be accounted for, including outside the workload domain.
-If complete accounting cannot be proved, settlement is UNKNOWN. A delta above
-2,000,000 microseconds is a failed observation. Either result stops the remaining
-plan, preserves evidence, and bars retry or resume. Passing the CPU check alone
-does not qualify the observation or authorize execution.
+`cpu_seconds_per_command` retains the value 2. Include the command, its
+descendants, attributable supervision, and local raw-evidence capture and
+recording. Count CPU in that scope once, including work outside the workload
+domain. Compare authenticated cumulative counters from before that work starts
+and after it finishes and the domains are confirmed empty. Preserve the final
+counters in independently held evidence and sum the deltas in microseconds
+without rounding. If complete attribution or settlement cannot be proved, the
+result is UNKNOWN. A sum above 2,000,000 microseconds fails the observation.
+Either result stops the remaining plan, preserves evidence, and bars retry or
+resume. The CPU condition must be settled before any next command. Passing it
+alone does not qualify the observation or authorize execution.
 
 The 35% cgroup CPU bandwidth quota (10ms period) with a separate 5s systemd
 runtime limit is a candidate for limiting consumption while running. Bandwidth
@@ -100,8 +103,40 @@ descendants are counted in their parent tree's cumulative usage. Aliased
 instances, ancestor/descendant paths, missing or nonempty snapshots, loss of
 continuous attribution, regressing counters, and unsafe sums stop the plan.
 For real qualification the snapshot source, complete attribution and end of
-evidence work must be independently established. A synthetic empty flag or
+local raw-evidence work must be independently established. The synthetic
+`evidence` domain represents that local scope. A synthetic empty flag or
 instance label does not establish an attested operating-system boundary.
+
+## Post-attempt evidence storage
+
+Remote storage begins after the observation stage has settled or stopped and
+can never authorize another observation. Its CPU, including the independent
+readback and final verification record, is measured and reported separately
+from command settlement. Bind its start, deadline, work domains, roles, resource
+and request limits, and evidence custody to the same attempt before permitting
+any remote work. Set finite CPU, wall, memory, tasks, output, and network limits
+in that separately approved profile. Require an independent watchdog and
+record measured use and confirmed teardown. The qualification packet supplies
+no values or authority for that profile.
+
+Seal the local evidence bytes before dispatch. Use the existing
+`agent-orchestration-evidence` RustFS bucket with the exact key
+`age70/qualification/<attempt-id>.evidence`. Give the uploader only a single
+conditional create at that key. Under separate custody, read the exact returned
+version and independently verify its complete length and SHA-256. Bind the
+result, resource accounting and teardown evidence to the original attempt,
+sealed bytes, key and version in a separately retained record. Do not require
+the uploaded object to contain the result or cost of its own upload or readback.
+The approved profile must identify who preserves that record, where it is
+kept, and where its own recording work ends and is measured. Missing limits,
+attribution, custody, or teardown leave the storage stage unqualified.
+
+If the write or readback result is ambiguous or mismatched, retain the available
+evidence as UNKNOWN without automatic retry, a new key, or cleanup. Exact
+version byte verification is a separate result. AGE #81 tracks the pending
+COMPLIANCE retention and time evidence. Until the storage contract is met,
+including that evidence, full remote qualification remains blocked. See
+[`EXTERNAL_EVIDENCE_STORAGE.md`](EXTERNAL_EVIDENCE_STORAGE.md).
 
 The separate eight-command B1 plan retains its existing resource contract.
 Existing `FIXED.commands` eight-command B1 inventory is referenced only as a

@@ -23,8 +23,11 @@ const encodePath=s=>s.split('/').map(encodeURIComponent).join('/');
 const quiet=frozen({trace(){},debug(){},info(){},warn(){},error(){}});
 // testHandler is trusted code for disconnected serializer tests ONLY. Its TLS
 // assertions remain SYNTHETIC; callers cannot mistake it for an authenticated peer.
-export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler,testHooks}) {
+export function createAwsCapability({configJSON,caBytes,credentials,clock,creationEvidence,testHandler,testHooks,byteOnly=false}) {
  const c=frozen(decoded(configJSON,PROVIDER_SCHEMA)),u=new URL(c.endpoint);
+ if(typeof byteOnly!=='boolean'||(byteOnly&&(c.role!=='verifier'||(!testHandler&&
+  !['handler','rawSocket','tlsSocket'].every(name=>typeof testHooks?.[name]==='function')))))fail();
+ const allowedOperations=byteOnly?['GET_EXACT_VERSION']:operations[c.role];
  if(u.protocol!=='https:'||u.origin!==c.endpoint||u.username||u.password||/[\\%]/.test(c.endpoint)||!u.hostname||!/^[-a-z0-9]+$/.test(c.region)||!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(c.bucket)||!c.key.split('/').every(x=>/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/.test(x)&&x!=='.'&&x!=='..'))fail();
  if(!(caBytes instanceof Uint8Array)||!caBytes.length||caBytes.length>65536||bytesHash(caBytes)!==c.caDigest||typeof credentials!=='function'||typeof clock!=='function'||!c.expectedBytes||c.expectedBytes>4194304||c.memoryBytes>67108864||c.memoryBytes<SDK_OVERHEAD_BYTES+2*c.expectedBytes+131072)fail();
  const ca=Buffer.from(caBytes);let lastMono=c.issuedMonotonicMs,lastEpoch=0;
@@ -85,13 +88,13 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
   }finally{s.ended=true;if(!entered){s.body=true;s.cleanup=true;}s.finish();}
  }
  async function run(d,{signal,body,presented,s,enter}) {
-  if(dead||busy||presented!==provider||!(signal instanceof AbortSignal)||signal.aborted||!operations[c.role].includes(d?.operation))fail();
+  if(dead||busy||presented!==provider||!(signal instanceof AbortSignal)||signal.aborted||!allowedOperations.includes(d?.operation))fail();
   const op=d.operation;
   for(const[k,v]of Object.entries({endpoint:c.endpoint,bucket:c.bucket,key:op.startsWith('GET_BUCKET_')?null:c.key,providerRef:c.providerRef,transportRef:c.transportRef,principalDigest:c.principalDigest,custodyDigest:c.custodyDigest,caDigest:c.caDigest,verifyCertificate:true,verifyHostname:true,redirects:false,retries:0,maxConnections:1,originalDeadlineMonotonicMs:c.originalDeadlineMonotonicMs}))if(d[k]!==v)fail();
   if(d.maxResponseBytes!==(op==='GET_EXACT_VERSION'?c.expectedBytes:8192)||d.ifNoneMatch!==(op==='PUT'?'*':null)||d.contentLength!==(op==='PUT'?c.expectedBytes:null))fail();
   if(c.role==='verifier')version(d.versionId);else if(d.versionId!==null)fail();
   if(op==='PUT'){if(usedPut||!(body instanceof Uint8Array)||body.byteLength!==c.expectedBytes||bytesHash(body)!==c.expectedSha256)fail();usedPut=true;}else if(body!==undefined)fail();
-  if(++calls>operations[c.role].length)fail();busy=true;
+  if(++calls>allowedOperations.length)fail();busy=true;
   const t=check(),remaining=Math.min(c.originalDeadlineMonotonicMs-t.nowMonotonicMs,realDeadline-performance.now());if(remaining<=0){busy=false;fail();}
   enter();
   const controller=new AbortController();active.add(controller);const abort=()=>{controller.abort();if(streamPending)close();};signal.addEventListener('abort',abort,{once:true});
@@ -150,10 +153,15 @@ export function createAwsCapability({configJSON,caBytes,credentials,clock,creati
    const common={status:out.$metadata.httpStatusCode,tls:peer};if(common.status!==200)fail();
    if(op==='PUT'){version(out.VersionId);if(!writeObserved||bytesHash(body)!==c.expectedSha256)fail();return JSON.stringify({...common,versionId:out.VersionId,streamedBytes:body.byteLength,streamedSha256:bytesHash(body),completeBody:true});}
    if(op==='GET_EXACT_VERSION'){
-    version(out.VersionId);if(out.VersionId!==d.versionId||out.ContentLength!==c.expectedBytes||typeof creationEvidence!=='function')fail();
-    const e=decoded(await wait(()=>creationEvidence(Object.freeze({bucket:c.bucket,key:c.key,versionId:out.VersionId,creationMethodEvidenceDigest:c.creationEvidenceDigest}),controller.signal)),{bucket:'text',key:'text',versionId:'text',upperBoundEpochMs:'integer',evidenceDigest:'digest'});
-    if(e.bucket!==c.bucket||e.key!==c.key||e.versionId!==out.VersionId||e.evidenceDigest!==c.creationEvidenceDigest||e.upperBoundEpochMs>check().nowEpochMs)fail();
-    streamPending=true;const metadataJSON=JSON.stringify({...common,versionId:out.VersionId,contentLength:out.ContentLength,creationUpperBoundEpochMs:e.upperBoundEpochMs,creationEvidenceDigest:e.evidenceDigest});
+    version(out.VersionId);if(out.VersionId!==d.versionId||out.ContentLength!==c.expectedBytes)fail();
+    const metadata={...common,versionId:out.VersionId,contentLength:out.ContentLength};
+    if(!byteOnly){
+     if(typeof creationEvidence!=='function')fail();
+     const e=decoded(await wait(()=>creationEvidence(Object.freeze({bucket:c.bucket,key:c.key,versionId:out.VersionId,creationMethodEvidenceDigest:c.creationEvidenceDigest}),controller.signal)),{bucket:'text',key:'text',versionId:'text',upperBoundEpochMs:'integer',evidenceDigest:'digest'});
+     if(e.bucket!==c.bucket||e.key!==c.key||e.versionId!==out.VersionId||e.evidenceDigest!==c.creationEvidenceDigest||e.upperBoundEpochMs>check().nowEpochMs)fail();
+     Object.assign(metadata,{creationUpperBoundEpochMs:e.upperBoundEpochMs,creationEvidenceDigest:e.evidenceDigest});
+    }
+    streamPending=true;const metadataJSON=JSON.stringify(metadata);
     return {metadataJSON,body:(async function*(){try{for await(const b of out.Body){if(controller.signal.aborted)fail();yield b;}}finally{out.Body?.destroy?.();close();}})()};
    }
    if(op==='GET_RETENTION_EXACT_VERSION'){const until=out.Retention?.RetainUntilDate?.getTime?.();if(out.Retention?.Mode!=='COMPLIANCE'||!Number.isSafeInteger(until))fail();return JSON.stringify({...common,versionId:d.versionId,mode:out.Retention.Mode,retainUntilEpochMs:until});}
