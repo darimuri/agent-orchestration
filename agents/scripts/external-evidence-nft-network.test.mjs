@@ -38,13 +38,14 @@ function fill(schema) {
  if(Object.hasOwn(schema,'exact'))return schema.exact;
  return Object.fromEntries(Object.entries(schema).map(([key,value])=>[key,fill(value)]));
 }
-function fixture(t) {
+function fixture(t,{checkpoint}={}) {
  const root=mkdtempSync(join(tmpdir(),'age70-nft-receipt-'));
  t.after(()=>rmSync(root,{recursive:true,force:true}));
- const plan={...fill(PLAN_SCHEMA),key:'qualification/'+pin('a')+'.evidence'};
+ const plan={...fill(PLAN_SCHEMA),key:'qualification/'+pin('a')+'.evidence',issuedMonotonicMs:100,
+  originalDeadlineMonotonicMs:200};
  const binding={
   originalPlanDigest:digest(plan),policyDigest:pin('b'),maxTxBytes:262144,maxRxBytes:262144,
-  maxConnectionAttempts:2,maxOpenConnections:1,dns:false,
+  maxConnectionAttempts:2,maxOpenConnections:1,dns:false,deadlineMonotonicMs:200,
  };
  const rules=ruleset(), ruleDigest=inspectNftByteRuleset(json(rules)).rulesetDigest;
  const approval={
@@ -55,10 +56,13 @@ function fixture(t) {
   bindingDigest:approval.bindingDigest,namespaceDigest:approval.namespaceDigest,activeConnections:0,connectionAttempts:0,
   sealed:false,isolated:true,rolesCanConfigure:false,
  };
+ let now=100;
  const options={
   root,identity:statSync(root),stage:'NETWORK',planJSON:json(plan),networkApproval:json(approval),
+  nowMonotonicMs:()=>now,checkpoint:point=>checkpoint?.(point,()=>{now=200;}),
   attemptJSON:json({...fill(ATTEMPT_SCHEMA),originalPlanDigest:binding.originalPlanDigest,
-   attemptsUsed:0,attemptId:plan.attemptId,nonce:plan.nonce}),
+   attemptsUsed:0,attemptId:plan.attemptId,nonce:plan.nonce,originalIssuedMonotonicMs:100,
+   originalDeadlineMonotonicMs:200}),
   ownerJSON:json({...fill(OWNER_SCHEMA),profileDigest:plan.profileDigest,endpoint:'https://fixture.invalid',
    bucket:plan.bucket,prefix:'qualification/'}),
  };
@@ -67,6 +71,13 @@ function fixture(t) {
   namespace:{inspect:()=>state,readRuleset:()=>json(rules)},custody:createCustodyStore(options),
  });
  return {root,binding,rules,state,create};
+}
+
+function receiptFor(f,status) {
+ return {version:1,originalPlanDigest:f.binding.originalPlanDigest,policyDigest:f.binding.policyDigest,
+  bindingDigest:status.bindingDigest,socketAttempts:status.connectionAttempts,txBytes:status.txBytes,
+  rxBytes:status.rxBytes,sealed:status.sealed,deadlineMonotonicMs:f.binding.deadlineMonotonicMs,
+  remoteQualification:'UNPROVEN'};
 }
 
 test('sealed nftables counters are written once to independent network custody',async t=>{
@@ -82,10 +93,8 @@ test('sealed nftables counters are written once to independent network custody',
  assert.equal(sample.refused,false);
  f.state.sealed=true;
  const final=await adapter.networkSnapshot(f.binding);
- const receipt={version:1,originalPlanDigest:f.binding.originalPlanDigest,policyDigest:f.binding.policyDigest,
-  bindingDigest:final.bindingDigest,socketAttempts:final.connectionAttempts,txBytes:final.txBytes,
-  rxBytes:final.rxBytes,sealed:final.sealed};
- assert.equal(await adapter.persistNetworkReceipt(receipt),true);
+ const receipt=receiptFor(f,final);
+ assert.equal(await adapter.persistNetworkReceipt(receipt,new AbortController().signal),true);
  assert.deepEqual(JSON.parse(readFileSync(join(f.root,'receipt.json'),'utf8')).result,{
   ...receipt,namespaceDigest:f.state.namespaceDigest,
   rulesetDigest:inspectNftByteRuleset(json(f.rules)).rulesetDigest,
@@ -96,6 +105,23 @@ test('sealed nftables counters are written once to independent network custody',
  f.state.connectionAttempts=0;
  for(const name of names)Object.assign(counter(f.rules,name),{bytes:0,packets:0});
  await assert.rejects(f.create().verifyNetworkEnforcement(f.binding),/CUSTODY_UNKNOWN/);
+});
+
+test('late, cancelled or failed receipt writes do not grant acceptance or a second write',async t=>{
+ for(const fault of ['late','cancelled','sync']){
+  const f=fixture(t,{checkpoint(point,expire){
+   if(point!=='file-sync:receipt.json')return;
+   if(fault==='late')expire();
+   if(fault==='sync')throw Error('fixture sync ambiguity');
+  }});
+  const adapter=f.create();
+  await adapter.verifyNetworkEnforcement(f.binding);
+  f.state.sealed=true;
+  const receipt=receiptFor(f,await adapter.networkSnapshot(f.binding));
+  const signal=fault==='cancelled'?AbortSignal.abort():new AbortController().signal;
+  await assert.rejects(adapter.persistNetworkReceipt(receipt,signal),/UNKNOWN/);
+  await assert.rejects(adapter.persistNetworkReceipt(receipt,new AbortController().signal),/NETWORK_UNKNOWN/);
+ }
 });
 
 test('nftables rule mutation, replacement and counter reset invalidate the adapter',async t=>{

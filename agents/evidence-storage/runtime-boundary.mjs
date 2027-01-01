@@ -60,8 +60,11 @@ export function createRuntimeBoundary({watchdog,clock,plan,synthetic=false,byteO
     if(networkBinding){
      const receipt=Object.freeze({version:1,originalPlanDigest:networkBinding.originalPlanDigest,
       policyDigest:networkBinding.policyDigest,bindingDigest:networkBindingDigest,
+      deadlineMonotonicMs:plan.originalDeadlineMonotonicMs,remoteQualification:'UNPROVEN',
       socketAttempts:socketAttemptsObserved,...networkCounters});
-     if(await domain.persistNetworkReceipt(receipt)!==true)deny();
+     const remaining=Math.floor(Math.min(realDeadline-performance.now(),
+      plan.originalDeadlineMonotonicMs-last.nowMonotonicMs));
+     if(remaining<=0||await domain.persistNetworkReceipt(receipt,AbortSignal.timeout(remaining))!==true)deny();
      check(true);
     }
    }

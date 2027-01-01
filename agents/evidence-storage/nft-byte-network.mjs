@@ -106,20 +106,21 @@ export function createNftByteNetworkAdapter({approval,namespace,custody}) {
    catch {failed=true;deny();}
    finally {reading=false;}
   },
-  async persistNetworkReceipt(receipt) {
+  async persistNetworkReceipt(receipt,signal) {
    if(!bound||reading||failed||receiptTried)deny();
    receiptTried=true;
    const {status}=last;
-   if(!status.sealed||status.refused||status.activeConnections!==0||
+   if(!(signal instanceof AbortSignal)||signal.aborted||!status.sealed||status.refused||status.activeConnections!==0||
     status.connectionAttempts>bound.maxConnectionAttempts||
     status.txBytes>bound.maxTxBytes||status.rxBytes>bound.maxRxBytes||
     receipt?.version!==1||receipt.bindingDigest!==fixed.bindingDigest||
     receipt.originalPlanDigest!==bound.originalPlanDigest||receipt.policyDigest!==bound.policyDigest||
+    receipt.deadlineMonotonicMs!==bound.deadlineMonotonicMs||receipt.remoteQualification!=='UNPROVEN'||
     receipt.sealed!==true||receipt.socketAttempts!==status.connectionAttempts||
     receipt.txBytes!==status.txBytes||receipt.rxBytes!==status.rxBytes)deny();
    return custody.persistNetworkReceipt(Object.freeze({
     ...receipt,namespaceDigest:fixed.namespaceDigest,rulesetDigest:fixed.rulesetDigest,instanceDigest:instance,
-   }));
+   }),signal);
   },
  });
 }
