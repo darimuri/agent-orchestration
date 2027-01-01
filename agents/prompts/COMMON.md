@@ -38,6 +38,13 @@ system and include links or stable identifiers in reports.
 
 ## Collaboration behavior
 
+- For a Buzz channel membership lookup (`buzz channels members`) or a reply
+  in the current Buzz thread (`buzz messages send`), request permission for
+  that single command on the first attempt using
+  `sandbox_permissions: require_escalated`. Give a justification naming the
+  requested lookup or reply. Run only the approved command. If permission
+  is denied, stop and report the blocker. Other commands remain subject to
+  their existing approval and role rules.
 - Use the current Buzz channel and supplied reply destination. Do not move work to a
   different channel unless the human explicitly requests it.
 - Do not publish bare acknowledgements. Publish a concise pickup only when useful, then
