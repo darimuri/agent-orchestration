@@ -8,6 +8,11 @@ import { BYTE_READBACK_SCHEMA, decoded, digest, knownObservation, version } from
 const deny = () => { throw Error('CUSTODY_UNKNOWN'); };
 const same = (a,b) => a.dev===b.dev && a.ino===b.ino;
 const hashText = x => /^[a-f0-9]{64}$/.test(x) && !/^0+$/.test(x);
+const NETWORK_RECEIPT = {
+ version:{exact:1},originalPlanDigest:'digest',policyDigest:'digest',bindingDigest:'digest',
+ namespaceDigest:'digest',rulesetDigest:'digest',instanceDigest:'digest',
+ socketAttempts:'integer',txBytes:'integer',rxBytes:'integer',sealed:{exact:true},
+};
 // result projection never persists arbitrary exception text, diagnostics or bodies.
 export function receiptProjection(raw) {
  const r=parseContractJSON(raw); if(!r || !r.receipts || r.executionAuthorized!==false || r.safeToResend!==false || r.remoteQualification!=='UNPROVEN')deny();
@@ -34,14 +39,20 @@ export function receiptProjection(raw) {
  }
  return out;
 }
-export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,ownerJSON,io=fs,checkpoint=()=>{}}) {
- if(!['UPLOAD','READBACK'].includes(stage)||typeof root!=='string'||!path.isAbsolute(root)||path.resolve(root)!==root||root==='/')deny();
+export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,ownerJSON,networkApproval,io=fs,checkpoint=()=>{}}) {
+ if(!['UPLOAD','READBACK','NETWORK'].includes(stage)||typeof root!=='string'||!path.isAbsolute(root)||path.resolve(root)!==root||root==='/')deny();
  const plan=decoded(planJSON,PLAN_SCHEMA),anchor=decoded(attemptJSON,ATTEMPT_SCHEMA),owner=decoded(ownerJSON,OWNER_SCHEMA);
  // These must be supplied by a trusted custodian, not reconstructed from receipts.
  if(anchor.version!==2||anchor.attemptsUsed!==0||anchor.originalPlanDigest!==digest(plan)||anchor.attemptId!==plan.attemptId||anchor.nonce!==plan.nonce||owner.version!==2||owner.profileDigest!==plan.profileDigest||anchor.bootDigest!==plan.bootDigest||anchor.originalIssuedEpochMs!==plan.issuedEpochMs||anchor.originalIssuedMonotonicMs!==plan.issuedMonotonicMs||anchor.originalDeadlineMonotonicMs!==plan.originalDeadlineMonotonicMs)deny();
  if(!identity||!Number.isSafeInteger(identity.uid)||!Number.isSafeInteger(identity.gid)||!Number.isSafeInteger(identity.dev)||!Number.isSafeInteger(identity.ino))deny();
  const endpoint=new URL(owner.endpoint);if(endpoint.protocol!=='https:'||endpoint.origin!==owner.endpoint||endpoint.username||endpoint.password||owner.bucket!==plan.bucket||plan.key!==owner.prefix+plan.attemptId+'.evidence')deny();
- const original=JSON.stringify({version:2,stage,plan:parseContractJSON(planJSON),anchor,owner});if(Buffer.byteLength(original)>32768)deny();
+ const approval=stage==='NETWORK'?decoded(networkApproval,{
+  bindingDigest:'digest',policyDigest:'digest',namespaceDigest:'digest',rulesetDigest:'digest',
+  maxTxBytes:'integer',maxRxBytes:'integer',
+ }):undefined;
+ if(approval&&(approval.maxTxBytes<=plan.expectedBytes||approval.maxRxBytes<=plan.expectedBytes))deny();
+ const original=JSON.stringify({version:2,stage,plan:parseContractJSON(planJSON),anchor,owner,
+  ...(approval?{networkApproval:approval}:{})});if(Buffer.byteLength(original)>32768)deny();
  let consumed=false,claimed=false,receiptTried=false;
  function opened(fn) {
   let dir;
@@ -80,13 +91,21 @@ export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,own
    claimed=createRecord('claim.json',original,signal);return claimed;
   },
   persistResult(raw,signal) {
-   if(!claimed||receiptTried)deny();receiptTried=true;
+   if(stage==='NETWORK'||!claimed||receiptTried)deny();receiptTried=true;
    const result=receiptProjection(raw);
    for(const r of Object.values(result.receipts)) if(r.originalPlanDigest!==undefined && (r.originalPlanDigest!==anchor.originalPlanDigest||r.profileDigest!==plan.profileDigest||r.attemptId!==plan.attemptId||r.bucket!==plan.bucket||r.key!==plan.key))deny();
    const {ack,byteReadback}=result.receipts;
    if(byteReadback && (stage!=='READBACK'||byteReadback.principalDigest!==owner.readerPrincipalDigest||
     byteReadback.custodyDigest!==owner.readerCustodyDigest||byteReadback.versionId!==ack?.versionId||
     byteReadback.bytes!==plan.expectedBytes||byteReadback.sha256!==plan.expectedSha256))deny();
+   return createRecord('receipt.json',JSON.stringify({version:2,stage,originalPlanDigest:anchor.originalPlanDigest,result}),signal);
+  },
+  persistNetworkReceipt(raw,signal) {
+   if(stage!=='NETWORK'||!claimed||receiptTried)deny();receiptTried=true;
+   const result=decoded(JSON.stringify(raw),NETWORK_RECEIPT);
+   if(result.originalPlanDigest!==anchor.originalPlanDigest||result.socketAttempts>2||
+    result.txBytes>approval.maxTxBytes||result.rxBytes>approval.maxRxBytes||
+    ['bindingDigest','policyDigest','namespaceDigest','rulesetDigest'].some(key=>result[key]!==approval[key]))deny();
    return createRecord('receipt.json',JSON.stringify({version:2,stage,originalPlanDigest:anchor.originalPlanDigest,result}),signal);
   }
  });

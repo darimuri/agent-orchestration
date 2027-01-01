@@ -184,3 +184,19 @@ This source supplies the interface to the external network enforcer. Host
 configuration, wire budgets and the RustFS endpoint still require separate
 qualification. The default full v2 path continues to verify retention and
 bucket settings.
+
+The nftables adapter implements the boundary's verification, snapshot and
+receipt hooks. The supervisor must supply the full ruleset from the pinned
+namespace and independently report connection attempts and final teardown.
+The adapter compares the ruleset with the approved digest, pins its kernel
+handles, and checks that counters never decrease. Accepted SYN counts
+corroborate the supervisor's connection count. Retransmits, dropped traffic
+and other mismatches can cause refusal. The directional byte counters record
+accepted IP bytes at the filter, with link-layer and pre-filter ingress
+outside that accounting.
+
+Network custody uses a private per-attempt root and separate create-only
+claim and receipt. The receipt binds the original plan, approved policy,
+namespace and ruleset instance to the sealed counters. Live provisioning of
+the namespace, rule installation and teardown evidence remain obligations
+of the external supervisor.
