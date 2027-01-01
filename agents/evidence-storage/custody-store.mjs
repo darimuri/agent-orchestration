@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseContractJSON, PLAN_SCHEMA, ACK_SCHEMA, READBACK_SCHEMA, OWNER_SCHEMA, ATTEMPT_SCHEMA } from './contract.mjs';
-import { decoded, digest, knownObservation } from './readback.mjs';
+import { BYTE_READBACK_SCHEMA, decoded, digest, knownObservation, version } from './readback.mjs';
 const deny = () => { throw Error('CUSTODY_UNKNOWN'); };
 const same = (a,b) => a.dev===b.dev && a.ino===b.ino;
 const hashText = x => /^[a-f0-9]{64}$/.test(x) && !/^0+$/.test(x);
@@ -15,6 +15,11 @@ export function receiptProjection(raw) {
  for(const [k,v] of Object.entries(r.receipts)) {
   if(k==='ack')out.receipts[k]=decoded(JSON.stringify(v),ACK_SCHEMA);
   else if(k==='readback')out.receipts[k]=decoded(JSON.stringify(v),READBACK_SCHEMA);
+  else if(k==='byteReadback') {
+   const receipt=decoded(JSON.stringify(v),BYTE_READBACK_SCHEMA);
+   version(receipt.versionId);
+   out.receipts[k]=receipt;
+  }
   else if(k==='writerObservation'||k==='getObservation')out.receipts[k]=knownObservation(JSON.stringify(v));
   else if(k==='bodyObservation') {
    if(!Number.isSafeInteger(v.bytes)||v.bytes<0||v.bytes>4194304||!hashText(v.sha256)||typeof v.completeBody!=='boolean')deny();
@@ -78,6 +83,10 @@ export function createCustodyStore({root,identity,stage,planJSON,attemptJSON,own
    if(!claimed||receiptTried)deny();receiptTried=true;
    const result=receiptProjection(raw);
    for(const r of Object.values(result.receipts)) if(r.originalPlanDigest!==undefined && (r.originalPlanDigest!==anchor.originalPlanDigest||r.profileDigest!==plan.profileDigest||r.attemptId!==plan.attemptId||r.bucket!==plan.bucket||r.key!==plan.key))deny();
+   const {ack,byteReadback}=result.receipts;
+   if(byteReadback && (stage!=='READBACK'||byteReadback.principalDigest!==owner.readerPrincipalDigest||
+    byteReadback.custodyDigest!==owner.readerCustodyDigest||byteReadback.versionId!==ack?.versionId||
+    byteReadback.bytes!==plan.expectedBytes||byteReadback.sha256!==plan.expectedSha256))deny();
    return createRecord('receipt.json',JSON.stringify({version:2,stage,originalPlanDigest:anchor.originalPlanDigest,result}),signal);
   }
  });

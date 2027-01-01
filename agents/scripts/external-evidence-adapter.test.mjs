@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createCustodyStore } from '../evidence-storage/custody-store.mjs';
 import { PROFILE_SCHEMA, PLAN_SCHEMA } from '../evidence-storage/contract.mjs';
 import { createUploader } from '../evidence-storage/adapter.mjs';
-import { createReadback, RUNTIME_SCHEMA, digest, decoded } from '../evidence-storage/readback.mjs';
+import { createByteReadback, createReadback, RUNTIME_SCHEMA, digest, decoded } from '../evidence-storage/readback.mjs';
 const json=JSON.stringify, pin=c=>c.repeat(64), hash=b=>createHash('sha256').update(b).digest('hex');
 function fill(s) {
  if(s==='integer')return 1;if(s==='digest')return pin('a');if(s==='oid')return 'a'.repeat(40);if(s==='text')return 'synthetic';
@@ -52,6 +52,85 @@ async function read(f,ack){return createReadback(args(f))({...input(f),ackJSON:j
 function unknown(r){assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE',json(r));assert.equal(r.safeToResend,false);assert.equal(r.executionAuthorized,false);assert.equal(r.remoteQualification,'UNPROVEN');assert(!json(r).includes('SECRET_SENTINEL'));}
 function matched(r){assert.deepEqual(r.errors,[]);assert.equal(r.consistency,'MATCHED_UNVERIFIED');assert.equal(r.observationSource,'INJECTED_TRANSPORT_UNAUTHENTICATED');assert.equal(r.remoteQualification,'UNPROVEN');assert.equal(r.executionAuthorized,false);assert.equal(r.safeToResend,false);}
 function alter(f,op,fn){f.overrides[op]=()=>{const r=f.response(op);if(typeof r==='string'){const v=JSON.parse(r);fn(v);return json(v);}fn(r);return r;};}
+
+function byteMetadata(response, change = () => {}) {
+ const metadata = JSON.parse(response.metadataJSON);
+ delete metadata.creationUpperBoundEpochMs;
+ delete metadata.creationEvidenceDigest;
+ change(metadata);
+ response.metadataJSON = json(metadata);
+}
+
+test('byte-only readback persists an exact-version match without retention or bucket requests',async t=>{
+ const f=fixture(),u=await upload(f);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'evidence-byte-readback-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const identity=fs.statSync(root);
+ const readbackStore=()=>createCustodyStore({
+  root,identity,stage:'READBACK',planJSON:json(f.plan),attemptJSON:json(f.attempt),ownerJSON:json(f.owner),
+ });
+ const options={...args(f),observer:undefined,attemptStore:readbackStore()};
+ alter(f,'GET_EXACT_VERSION',byteMetadata);
+ const i={...input(f),ackJSON:json(u.receipts.ack)};
+ const verify=createByteReadback(options);
+ const r=await verify(i);
+ matched(r);
+ const receipt=r.receipts.byteReadback;
+ assert.equal(receipt.outcome,'BYTE_MATCH_ONLY');
+ assert.equal(receipt.versionId,u.receipts.ack.versionId);
+ assert.equal(receipt.bytes,f.body.length);
+ assert.equal(receipt.sha256,hash(f.body));
+ assert.equal(r.receipts.readback,undefined);
+ const saved=JSON.parse(fs.readFileSync(path.join(root,'receipt.json'),'utf8'));
+ assert.deepEqual(saved.result.receipts.byteReadback,receipt);
+ unknown(await verify(i));
+ unknown(await createByteReadback({...options,attemptStore:readbackStore()})(i));
+ assert.deepEqual(f.calls.map(({operation})=>operation),['PUT','GET_EXACT_VERSION']);
+ assert.equal(f.calls[1].versionId,u.receipts.ack.versionId);
+});
+
+test('byte-only readback rejects wrong versions, wrong bytes and failed receipt custody without replay',async()=>{
+ for(const fault of ['version','hash','custody']){
+  const f=fixture(),u=await upload(f);
+  alter(f,'GET_EXACT_VERSION',r=>{
+   byteMetadata(r,m=>{if(fault==='version')m.versionId='other-version';});
+   if(fault==='hash')r.body=(async function*(){yield new Uint8Array(f.body.length);})();
+  });
+  if(fault==='custody')f.store.persistResult=async()=>false;
+  const verify=createByteReadback(args(f));
+  const i={...input(f),ackJSON:json(u.receipts.ack)};
+  const r=await verify(i);
+  unknown(r);
+  assert(r.errors.some(e=>e.code===(fault==='custody'?'CUSTODY_UNKNOWN':'BODY_MISMATCH')));
+  unknown(await verify(i));
+  assert.deepEqual(f.calls.map(({operation})=>operation),['PUT','GET_EXACT_VERSION']);
+ }
+});
+
+test('readback custody refuses to persist a byte receipt for a different ACK version',async t=>{
+ const f=fixture(),u=await upload(f);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'evidence-byte-readback-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const store=createCustodyStore({
+  root,identity:fs.statSync(root),stage:'READBACK',planJSON:json(f.plan),
+  attemptJSON:json(f.attempt),ownerJSON:json(f.owner),
+ });
+ alter(f,'GET_EXACT_VERSION',byteMetadata);
+ const verify=createByteReadback({...args(f),attemptStore:{
+  consume:store.consume,
+  persistResult(raw,signal){
+   const r=JSON.parse(raw);
+   r.receipts.byteReadback.versionId='different-version';
+   return store.persistResult(json(r),signal);
+  },
+ }});
+ const r=await verify({...input(f),ackJSON:json(u.receipts.ack)});
+ unknown(r);
+ assert(r.errors.some(e=>e.code==='CUSTODY_UNKNOWN'));
+ assert(!fs.existsSync(path.join(root,'receipt.json')));
+ assert.deepEqual(f.calls.map(({operation})=>operation),['PUT','GET_EXACT_VERSION']);
+});
+
 test('single conditional PUT followed by independent exact-version byte/hash/retention/config reads',async()=>{
  const f=fixture(),u=await upload(f);matched(u);assert.equal(f.calls.length,1);assert.equal(f.calls[0].ifNoneMatch,'*');assert.equal(f.calls[0].contentLength,6);
  assert.equal(f.consumptions[0].planJSON,json(f.plan));assert.equal(f.consumptions[0].attemptJSON,json(f.attempt));

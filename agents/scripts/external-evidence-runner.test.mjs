@@ -13,8 +13,9 @@ import {createReadback} from '../evidence-storage/readback.mjs';
 import {createCustodyStore} from '../evidence-storage/custody-store.mjs';
 const json=JSON.stringify,pin=c=>c.repeat(64),hash=b=>createHash('sha256').update(b).digest('hex');
 function fill(s){if(s==='digest')return pin('a');if(s==='oid')return 'a'.repeat(40);if(s==='integer')return 1;if(s==='text')return 'synthetic';if(s.oneOf)return s.oneOf[0];if(Object.hasOwn(s,'exact'))return structuredClone(s.exact);return Object.fromEntries(Object.entries(s).map(([k,v])=>[k,fill(v)]));}
-function fixture(role='uploader'){
- const body=Buffer.from('abcdef'),ca=Buffer.from('SYNTHETIC_CA_NOT_DEPLOYABLE'),now=Date.now();
+function fixture(role='uploader',payloadSize=6){
+ const body=payloadSize===6?Buffer.from('abcdef'):Buffer.alloc(payloadSize,0x61);
+ const ca=Buffer.from('SYNTHETIC_CA_NOT_DEPLOYABLE'),now=Date.now();
  const c={...fill(PROVIDER_SCHEMA),role,endpoint:'https://evidence.example.invalid:8443',region:'us-east-1',bucket:'synthetic-evidence',key:'canary/'+pin('e')+'.evidence',caDigest:hash(ca),expectedBytes:body.length,expectedSha256:hash(body),memoryBytes:67108864,issuedMonotonicMs:100,originalDeadlineMonotonicMs:60100,validUntilEpochMs:now+120000};
  const f={c,ca,body,time:{nowEpochMs:now,nowMonotonicMs:101,bootDigest:c.bootDigest,timeEvidenceDigest:c.clockEvidenceDigest},sent:[],credentialCalls:0,destroyed:0};
  f.tls=()=>({endpoint:c.endpoint,caDigest:c.caDigest,hostname:new URL(c.endpoint).hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:pin('9')});
@@ -33,8 +34,8 @@ function fixture(role='uploader'){
  f.descriptor=(op='PUT')=>({operation:op,endpoint:c.endpoint,bucket:c.bucket,key:op.startsWith('GET_BUCKET_')?null:c.key,versionId:c.role==='verifier'?'v1':null,providerRef:c.providerRef,transportRef:c.transportRef,principalDigest:c.principalDigest,custodyDigest:c.custodyDigest,caDigest:c.caDigest,verifyCertificate:true,verifyHostname:true,redirects:false,retries:0,maxConnections:1,maxResponseBytes:op==='GET_EXACT_VERSION'?body.length:8192,originalDeadlineMonotonicMs:c.originalDeadlineMonotonicMs,contentLength:op==='PUT'?body.length:null,ifNoneMatch:op==='PUT'?'*':null});
  f.call=(cap,op='PUT',signal=new AbortController().signal)=>cap.transport.request(f.descriptor(op),{provider:cap.provider,signal,...(op==='PUT'?{body}: {})});return f;
 }
-function integrated(){
- const f=fixture(),p=fill(PROFILE_SCHEMA),runtime=fill(RUNTIME_SCHEMA);
+function integrated(payloadSize){
+ const f=fixture('uploader',payloadSize),p=fill(PROFILE_SCHEMA),runtime=fill(RUNTIME_SCHEMA);
  Object.assign(p,{endpoint:f.c.endpoint,bucket:f.c.bucket,prefix:'canary/',validUntilEpochMs:f.c.validUntilEpochMs});p.tls.approvedCaDigest=f.c.caDigest;
  Object.assign(p.retention,{minimumDays:30,creationEvidenceDigest:f.c.creationEvidenceDigest,clockEvidenceDigest:f.c.clockEvidenceDigest,defaultConfigEvidenceDigest:digest({enabled:true,mode:'COMPLIANCE',defaultDays:30})});
  Object.assign(p.stream,{maximumBytes:131072,memoryBytes:67108864,deadlineMs:60000});p.reader.principalDigest=pin('b');p.reader.custodyDigest=pin('c');p.observer.principalDigest=pin('b');p.observer.custodyDigest=pin('c');runtime.transport.approvedCaDigest=f.c.caDigest;
@@ -63,7 +64,8 @@ import {Readable} from 'node:stream';
 import {appendFileSync} from 'node:fs';
 import {createRoleWorker,serveRoleWorker} from ${JSON.stringify(workerModule)};
 const {role,original,configJSON,ca,now,mode,telemetryPath}=JSON.parse(process.argv[1]);
-const config=JSON.parse(configJSON),body=Buffer.from('abcdef');
+const config=JSON.parse(configJSON);
+const body=config.expectedBytes===6?Buffer.from('abcdef'):Buffer.alloc(config.expectedBytes,0x61);
 let raw,socketAttempts=0;
 // One shared O_APPEND stream orders bounded synthetic events across ALL workers.
 // This instrumentation is independent of provider facts and parent gate counters.
@@ -77,24 +79,114 @@ const testHooks={rawSocket(){const id=++socketAttempts;record('attempt',id);cons
  else if(Object.hasOwn(req.query,'versioning'))bytes=Buffer.from('<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>');
  else if(Object.hasOwn(req.query,'object-lock'))bytes=Buffer.from('<ObjectLockConfiguration><ObjectLockEnabled>Enabled</ObjectLockEnabled><Rule><DefaultRetention><Mode>COMPLIANCE</Mode><Days>30</Days></DefaultRetention></Rule></ObjectLockConfiguration>');
  else{bytes=mode==='body'?Buffer.from('ghijkl'):body;headers={'x-amz-version-id':'v1'};}
- return {requestBodyComplete:true,response:{statusCode:200,headers:{...headers,'content-length':String(bytes.length)},body:Readable.from(bytes.length?[bytes]:[])},tls:{endpoint:config.endpoint,caDigest:config.caDigest,hostname:new URL(config.endpoint).hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:'9'.repeat(64)}};
+ const chunks=[];
+ for(let offset=0;offset<bytes.length;offset+=65536)chunks.push(bytes.subarray(offset,offset+65536));
+ return {requestBodyComplete:true,response:{statusCode:200,headers:{...headers,'content-length':String(bytes.length)},body:Readable.from(chunks)},tls:{endpoint:config.endpoint,caDigest:config.caDigest,hostname:new URL(config.endpoint).hostname,chainVerified:true,hostnameVerified:true,redirected:false,evidenceDigest:'9'.repeat(64)}};
  },destroy(){raw?.destroy();}})};
-const worker=createRoleWorker({role,...original,configJSON,caBytes:Buffer.from(ca),credentials:async()=>({accessKeyId:'SYNTHETIC',secretAccessKey:'SYNTHETIC',expiration:new Date(config.validUntilEpochMs)}),clock:()=>JSON.stringify({nowEpochMs:now,nowMonotonicMs:101,bootDigest:config.bootDigest,timeEvidenceDigest:config.clockEvidenceDigest}),creationEvidence:async d=>JSON.stringify({bucket:d.bucket,key:d.key,versionId:d.versionId,upperBoundEpochMs:now,evidenceDigest:config.creationEvidenceDigest}),testHooks,onUnknown:()=>{}});
+const worker=createRoleWorker({role,...original,configJSON,caBytes:Buffer.from(ca),credentials:async()=>({accessKeyId:'SYNTHETIC',secretAccessKey:'SYNTHETIC',expiration:new Date(config.validUntilEpochMs)}),clock:()=>JSON.stringify({nowEpochMs:now,nowMonotonicMs:101,bootDigest:config.bootDigest,timeEvidenceDigest:config.clockEvidenceDigest}),creationEvidence:async d=>{
+ if(original.byteOnly)throw Error('unexpected creation evidence request');
+ return JSON.stringify({bucket:d.bucket,key:d.key,versionId:d.versionId,upperBoundEpochMs:now,evidenceDigest:config.creationEvidenceDigest});
+},testHooks,onUnknown:()=>{}});
 serveRoleWorker({channel:process,worker});
 `;
-async function runFixture(t,mode,failStore=false) {
- const f=integrated();t.after(f.cleanup);const children=[],pids=[],opened=[],bounds=[];
+async function runFixture(t,mode,failStore=false,{
+ byteOnly=false,missingByteSupport=false,failTeardown=false,failRetirementAt,payloadSize,
+}={}) {
+ const f=integrated(payloadSize);t.after(f.cleanup);const children=[],pids=[],opened=[],bounds=[];
+ let shutdown,retirements=0;
+ const stopChild=child=>{
+  if(child.exitCode!==null||child.signalCode!==null)return;
+  const exited=new Promise(resolve=>child.once('exit',resolve));
+  child.kill();
+  return exited;
+ };
+ const reap=()=>shutdown??=Promise.all(children.map(stopChild));
  const originalPlan=f.input.planJSON,telemetryPath=path.join(f.root,'SOCKET_EVENTS.ndjson');
- const watchdog={async admitProcessDomain(bound,onUnknown){bounds.push(bound);return {synthetic:true,verifyEnforcement:async()=>true,abortAll(){for(const child of children)child.kill();},async openRole(role,original){
+ const watchdog={async admitProcessDomain(bound,onUnknown){bounds.push(bound);return {synthetic:true,verifyEnforcement:async()=>true,async abortAll(){
+  await reap();
+  if(failTeardown)throw Error('synthetic teardown proof missing');
+ },async reapRole(child){
+  assert(children.includes(child));
+  await stopChild(child);
+  if(++retirements===failRetirementAt)return false;
+  return child.exitCode!==null||child.signalCode!==null;
+ },async openRole(role,original){
   assert.equal(original.planJSON,originalPlan);opened.push(role);
+  if(byteOnly)assert(children.every(child=>child.exitCode!==null||child.signalCode!==null));
+  if(missingByteSupport&&role==='verifier')original={...original,byteOnly:false};
   const child=fork('-e',[bootstrap,JSON.stringify({role,original,configJSON:f[role+'Config'],ca:[...f.ca],now:f.time.nowEpochMs,mode:mode?.[role],telemetryPath})],{execArgv:['--input-type=module'],env:{PATH:process.env.PATH},stdio:['ignore','ignore','ignore','ipc'],serialization:'advanced'});children.push(child);pids.push(child.pid);return child;
  }};}};
- t.after(async()=>{for(const child of children){child.kill();if(child.exitCode===null&&child.signalCode===null)await new Promise(r=>child.once('exit',r));}});
- const plan=JSON.parse(f.input.planJSON),boundary=createRuntimeBoundary({watchdog,clock:()=>json(f.time),plan,synthetic:true});
+ t.after(reap);
+ const plan=JSON.parse(f.input.planJSON),boundary=createRuntimeBoundary({watchdog,clock:()=>json(f.time),plan,synthetic:true,byteOnly});
  const upload=f.args('UPLOAD'),readback=f.args('READBACK');if(failStore)upload.attemptStore={consume:upload.attemptStore.consume,persistResult(){throw Error('SECRET_SENTINEL');}};
  const runner=createEvidenceRunner({runtimeJSON:upload.runtimeJSON,profileJSON:upload.profileJSON,ownerJSON:upload.ownerJSON,clock:upload.clock,uploadStore:upload.attemptStore,readbackStore:readback.attemptStore,boundary});
- return {f,runner,boundary,pids,opened,bounds,telemetryPath};
+ return {f,runner,boundary,children,pids,opened,bounds,telemetryPath};
 }
+test('byte-only runner uses two SDK requests and persists the exact-version byte receipt',async t=>{
+ const x=await runFixture(t,{},false,{byteOnly:true,payloadSize:131072});
+ const r=await x.runner(x.f.input);
+ assert.deepEqual(r.errors,[],json(r));
+ assert.equal(r.executionAuthorized,false);
+ assert.equal(r.remoteQualification,'UNPROVEN');
+ assert.equal(r.receipts.byteReadback.outcome,'BYTE_MATCH_ONLY');
+ assert.equal(r.receipts.byteReadback.versionId,'v1');
+ assert.equal(r.receipts.byteReadback.bytes,131072);
+ assert.equal(r.receipts.byteReadback.sha256,hash(x.f.body));
+ assert.equal(r.receipts.readback,undefined);
+ assert.deepEqual(x.opened,['verifier','uploader','verifier']);
+ assert.equal(new Set(x.pids).size,3);
+ assert(x.children.every(child=>child.exitCode!==null||child.signalCode!==null));
+ assert.equal(x.boundary.snapshot().socketAttemptsObserved,2);
+ const frames=fs.readFileSync(x.telemetryPath,'utf8').trim().split('\n').map(JSON.parse);
+ assert.deepEqual(frames.filter(f=>f.event==='dispatch').map(f=>f.operation),['PUT','GET_EXACT_VERSION']);
+ assert.equal(frames.filter(f=>f.event==='close').length,2);
+ const saved=JSON.parse(fs.readFileSync(path.join(x.f.root,'READBACK','receipt.json'),'utf8'));
+ assert.deepEqual(saved.result.receipts.byteReadback,r.receipts.byteReadback);
+});
+
+test('missing SDK byte-only verifier capability refuses before any request',async t=>{
+ const x=await runFixture(t,{},false,{byteOnly:true,missingByteSupport:true});
+ const r=await x.runner(x.f.input);
+ assert(r.errors.length);
+ assert.equal(r.safeToResend,false);
+ assert.deepEqual(x.opened,['verifier']);
+ assert.equal(x.boundary.snapshot().operationsUsed,0);
+ assert.equal(fs.existsSync(x.telemetryPath),false);
+ assert.equal(fs.existsSync(path.join(x.f.root,'UPLOAD','claim.json')),true);
+});
+
+test('byte-only runtime and SDK refuse without disconnected test capability',()=>{
+ const f=fixture('verifier');
+ assert.throws(()=>createAwsCapability({...f.options(),testHandler:undefined,byteOnly:true}),/TRANSPORT_UNKNOWN/);
+ assert.throws(()=>createRuntimeBoundary({byteOnly:true}),/RUNTIME_UNKNOWN/);
+ assert.equal(f.credentialCalls,0);
+});
+
+test('byte-only role retirement failure prevents the next role and any replay',async t=>{
+ for(const failRetirementAt of [1,2]){
+  const x=await runFixture(t,{},false,{byteOnly:true,failRetirementAt});
+  const r=await x.runner(x.f.input);
+  assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE');
+  assert.equal(r.safeToResend,false);
+  assert.equal(x.boundary.snapshot().operationsUsed,failRetirementAt-1);
+  assert.deepEqual(x.opened,['verifier','uploader'].slice(0,failRetirementAt));
+  if(failRetirementAt===2)assert.equal(r.receipts.ack.versionId,'v1');
+  await x.runner(x.f.input);
+  assert.equal(x.boundary.snapshot().operationsUsed,failRetirementAt-1);
+ }
+});
+
+test('missing byte-only teardown proof leaves the outcome unknown after a byte match',async t=>{
+ const x=await runFixture(t,{},false,{byteOnly:true,failTeardown:true});
+ const r=await x.runner(x.f.input);
+ assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE');
+ assert.equal(r.safeToResend,false);
+ assert.equal(r.receipts.byteReadback.outcome,'BYTE_MATCH_ONLY');
+ assert(x.children.every(child=>child.exitCode!==null||child.signalCode!==null));
+ await x.runner(x.f.input);
+ assert.equal(x.boundary.snapshot().operationsUsed,2);
+});
+
 test('isolated role processes hand off durable sanitized ACK/full readback under original authority',async t=>{
  const x=await runFixture(t);const r=await x.runner(x.f.input);assert.deepEqual(r.errors,[],json(r));assert.equal(r.receipts.readback.sha256,hash(x.f.body));assert.equal(r.remoteQualification,'UNPROVEN');assert.equal(r.executionAuthorized,false);assert.equal(r.safeToResend,false);assert.deepEqual(x.opened,['uploader','verifier','observer']);assert.equal(new Set(x.pids).size,3);assert(x.pids.every(pid=>pid!==process.pid));assert.equal(x.boundary.snapshot().operationsUsed,5);assert.equal(x.boundary.snapshot().socketAttemptsObserved,5);assert.equal(x.bounds[0].memoryBytes,67108864);
  for(const stage of ['UPLOAD','READBACK']){const raw=fs.readFileSync(path.join(x.f.root,stage,'receipt.json'),'utf8');assert(!raw.includes('abcdef'));assert(!raw.includes('SYNTHETIC'));assert(!raw.includes('SECRET_SENTINEL'));}
