@@ -63,7 +63,8 @@ UNKNOWN; no privileged unit/config/cgroup-file discovery is authorized.
 ## Budget and separate B1 plan
 
 The plan reuses immutable `FIXED.limits` and environment from the merged pure
-preflight module: each command wall5s, CPU2s, memory64MiB, maximum8 tasks;
+preflight module: each command wall5s, a settled CPU acceptance threshold of 2s,
+memory64MiB, maximum8 tasks;
 whole packet wall60s and output131072 bytes; per-command combined output hard
 cap16384 bytes, further reduced by the table above. At most6 invocations, each
 one time, one attempt, no retry, no resume, disk writes0, new sockets/listeners0.
@@ -71,6 +72,28 @@ No aggregate CPU total is invented. Shell=false, stdin closed, cwd=/,
 LANG=C/LC_ALL=C/TZ=UTC. A future trusted runner must separately prove accounting
 boundaries for itself, children, guardian, uploader and any external helpers.
 
+For this six-observation qualification, the owner-selected CPU policy is a
+per-command settlement criterion. The legacy budget field
+`cpu_seconds_per_command` retains the value 2. Compute the difference between
+the authenticated cumulative CPU counter before the command and after confirmed
+domain settlement, in microseconds without rounding. All attributable execution
+and helper CPU must be accounted for, including outside the workload domain.
+If complete accounting cannot be proved, settlement is UNKNOWN. A delta above
+2,000,000 microseconds is a failed observation. Either result stops the remaining
+plan, preserves evidence, and bars retry or resume. Passing the CPU check alone
+does not qualify the observation or authorize execution.
+
+The 35% cgroup CPU bandwidth quota (10ms period) with a separate 5s systemd
+runtime limit is a candidate for limiting consumption while running. Bandwidth
+and runtime controls can still permit a cumulative overshoot. Before any actual
+observation, the owner must approve a quantitative overshoot tolerance, the
+protective configuration and its qualified enforcement, and the independent
+accounting and evidence boundaries. That tolerance remains unselected. An
+overshoot of the acceptance threshold always fails qualification, even if within
+the separate tolerance. The synthetic model only evaluates the supplied
+settlement evidence and retains BLOCKED; it starts no processes.
+
+The separate eight-command B1 plan retains its existing resource contract.
 Existing `FIXED.commands` eight-command B1 inventory is referenced only as a
 separate inert plan. Its getent/stat/namei/findmnt operations are not copied into
 this tuple, combined into fourteen invocations, executed or substituted. NSS

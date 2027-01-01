@@ -37,7 +37,7 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
     return block('INVALID_TRACE');
   }
   if (!own(trace, ['version', 'kind', 'anchor', 'proofs', 'events']) ||
-      trace.version !== 1 || trace.kind !== 'synthetic_qualification_trace' ||
+      trace.version !== 2 || trace.kind !== 'synthetic_qualification_trace' ||
       !Array.isArray(trace.events) || trace.events.length > 2 * observations.length + 1) {
     return block('INVALID_TRACE');
   }
@@ -79,15 +79,18 @@ export function modelQualificationRun(traceJSON, originalAnchorJSON) {
     }
     if (event.type !== 'settle' || startedAt === null || !own(event, [
       ...common, 'id', 'stdoutBytes', 'stderrBytes', 'exitCode', 'signal', 'truncated',
-      'cpuMs', 'peakMemoryBytes', 'peakTasks', 'domainEmpty',
+      'cpuUsageBeforeUsec', 'cpuUsageAfterUsec', 'peakMemoryBytes', 'peakTasks', 'domainEmpty',
     ])) return block('INVALID_SETTLEMENT');
 
     if (event.atMs - startedAt >= budget.wall_ms_per_command) return block('COMMAND_DEADLINE');
-    if (![event.cpuMs, event.peakMemoryBytes, event.peakTasks].every(uint) ||
-        event.cpuMs > budget.cpu_seconds_per_command * 1000 ||
+    if (![event.peakMemoryBytes, event.peakTasks].every(uint) ||
         event.peakMemoryBytes > budget.memory_bytes ||
         event.peakTasks < 1 || event.peakTasks > budget.processes_total) return block('RESOURCE_LIMIT_OR_UNKNOWN');
     if (event.domainEmpty !== true) return block('DOMAIN_NOT_CONFIRMED_EMPTY');
+    if (![event.cpuUsageBeforeUsec, event.cpuUsageAfterUsec].every(uint) ||
+        event.cpuUsageAfterUsec < event.cpuUsageBeforeUsec) return block('CPU_ACCOUNTING_UNKNOWN');
+    const cpuUsec = event.cpuUsageAfterUsec - event.cpuUsageBeforeUsec;
+    if (cpuUsec > budget.cpu_seconds_per_command * 1_000_000) return block('CPU_SETTLEMENT_LIMIT');
     if (event.exitCode !== 0 || event.signal !== null || event.truncated !== false) {
       return block('FAILED_OR_TRUNCATED_OUTPUT');
     }
