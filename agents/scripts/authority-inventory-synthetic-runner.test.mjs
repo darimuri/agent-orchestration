@@ -5,10 +5,18 @@ import { modelQualificationRun } from './authority-inventory-synthetic-runner.mj
 
 const binding = { boot: 'test-boot', session: 'test-session', attempt: 'test-attempt' };
 function trace() {
+  const cpuDomains = Object.fromEntries(QUALIFICATION_PLAN.observations.map(({ id }) => [
+    id, Object.fromEntries(['workload', 'supervision', 'evidence'].map(role => [
+      role, { path: `/fixture/${id}/${role}`, instance: `${id}-${role}` },
+    ])),
+  ]));
+  const snapshots = (id, usageUsec, atMs) => Object.fromEntries(
+    Object.entries(cpuDomains[id]).map(([role, domain]) => [role, { ...domain, usageUsec, empty: true, atMs }]),
+  );
   return {
-    version: 2,
+    version: 3,
     kind: 'synthetic_qualification_trace',
-    anchor: { ...binding, issuedMs: 100, deadlineMs: 60100, attemptsUsed: 0 },
+    anchor: { ...binding, issuedMs: 100, deadlineMs: 60100, attemptsUsed: 0, cpuDomains },
     proofs: {
       runnerClosure: true, watchdog: true, resourceDomain: true, accounting: true,
       originalAnchor: true, attemptCustody: true, evidenceCustody: true,
@@ -16,11 +24,11 @@ function trace() {
     events: QUALIFICATION_PLAN.observations.flatMap(({ id }, i) => {
       const start = 110 + i * 100;
       return [
-        { ...binding, type: 'start', id, atMs: start },
+        { ...binding, type: 'start', id, atMs: start, cpuBaseline: snapshots(id, 100_000, start) },
         {
           ...binding, type: 'settle', id, atMs: start + 50,
           stdoutBytes: 10, stderrBytes: 1, exitCode: 0, signal: null, truncated: false,
-          cpuUsageBeforeUsec: 100_000, cpuUsageAfterUsec: 120_000, peakMemoryBytes: 4096, peakTasks: 1, domainEmpty: true,
+          cpuFinal: snapshots(id, 120_000, start + 50), cpuAttributionContinuous: true, peakMemoryBytes: 4096, peakTasks: 1, domainEmpty: true,
         },
       ];
     }),
@@ -86,6 +94,7 @@ test('rejects changed boot, session, or attempt and clock regression', () => {
 test('does not renew the original 60s deadline and treats equality as expired', () => {
   const input = trace();
   input.events[0].atMs = 60099;
+  for (const row of Object.values(input.events[0].cpuBaseline)) row.atMs = 60099;
   input.events[1].atMs = 60100;
   blocked(input, 'PACKET_DEADLINE', 1, 0);
   input.anchor.issuedMs++;
@@ -120,10 +129,9 @@ test('accepts exact output and resource caps but rejects one unit over', () => {
 test('CPU is a settled per-command delta with an inclusive two-second criterion', () => {
   const input = trace();
   const settled = input.events[1];
-  settled.cpuUsageBeforeUsec = 3_000_000;
-  settled.cpuUsageAfterUsec = 5_000_000;
+  settled.cpuFinal.workload.usageUsec = 2_060_000;
   assert.equal(run(input).status, 'SYNTHETIC_COMPLETE');
-  settled.cpuUsageAfterUsec++;
+  settled.cpuFinal.evidence.usageUsec++;
   blocked(input, 'CPU_SETTLEMENT_LIMIT', 1, 0);
   settled.domainEmpty = false;
   blocked(input, 'DOMAIN_NOT_CONFIRMED_EMPTY', 1, 0);
@@ -132,14 +140,14 @@ test('CPU is a settled per-command delta with an inclusive two-second criterion'
 test('missing, invalid, or regressing CPU accounting prevents the next observation', () => {
   for (const value of [null, -1, 99_999, 120_000.5]) {
     const input = trace();
-    input.events[1].cpuUsageAfterUsec = value;
+    input.events[1].cpuFinal.evidence.usageUsec = value;
     blocked(input, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
   }
   const missing = trace();
-  delete missing.events[1].cpuUsageBeforeUsec;
-  blocked(missing, 'INVALID_SETTLEMENT', 1, 0);
+  delete missing.events[1].cpuFinal.evidence;
+  blocked(missing, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
   const legacy = trace();
-  legacy.version = 1;
+  legacy.version = 2;
   blocked(legacy, 'INVALID_TRACE', 0, 0);
 });
 
@@ -169,4 +177,47 @@ test('missing settlement remains incomplete and rejects unsafe JSON input', () =
   assert.equal(modelQualificationRun('{"version":1,"version":2}').reason, 'INVALID_TRACE');
   assert.equal(modelQualificationRun(new Proxy({}, { get() { throw Error('must not read'); } })).reason,
     'INVALID_TRACE');
+});
+
+
+test('a populated or replaced external domain cannot count as settled', () => {
+  for (const change of [{ empty: false }, { instance: 'replacement' }, { path: '/wrong' }, { atMs: 159 }]) {
+    const input = trace();
+    Object.assign(input.events[1].cpuFinal.supervision, change);
+    blocked(input, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
+  }
+  const moved = trace();
+  moved.events[1].cpuAttributionContinuous = false;
+  blocked(moved, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
+  const input = trace();
+  input.events[0].cpuBaseline.evidence.empty = false;
+  blocked(input, 'CPU_ACCOUNTING_UNKNOWN', 0, 0);
+});
+
+test('the pinned accounting plan rejects overlapping paths and duplicate domain identities', () => {
+  for (const change of [
+    { path: '/fixture/hostname/workload' },
+    { path: '/fixture/hostname/workload/child' },
+    { path: '/fixture/hostname' },
+    { path: '/fixture/hostname/../hostname/workload' },
+    { instance: 'hostname-workload' },
+  ]) {
+    const input = trace();
+    Object.assign(input.anchor.cpuDomains.hostname.evidence, change);
+    const modifiedAnchor = JSON.stringify(input.anchor);
+    const result = modelQualificationRun(JSON.stringify(input), modifiedAnchor);
+    assert.equal(result.reason, 'INVALID_OR_CONSUMED_ANCHOR');
+    assert.equal(result.started, 0);
+  }
+
+  const changed = trace();
+  changed.anchor.cpuDomains.hostname.evidence.instance = 'unanchored';
+  blocked(changed, 'INVALID_OR_CONSUMED_ANCHOR', 0, 0);
+});
+
+test('overflow across disjoint domains fails closed', () => {
+  const input = trace();
+  input.events[1].cpuFinal.workload.usageUsec = Number.MAX_SAFE_INTEGER;
+  input.events[1].cpuFinal.evidence.usageUsec = Number.MAX_SAFE_INTEGER;
+  blocked(input, 'CPU_ACCOUNTING_UNKNOWN', 1, 0);
 });
