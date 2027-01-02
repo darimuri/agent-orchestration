@@ -3,7 +3,7 @@
 // No built-in supervisor exists: absent external process-domain enforcement denies.
 import {performance} from 'node:perf_hooks';
 import {decoded,digest} from './readback.mjs';
-import {bindRoleChannel} from './role-worker.mjs';
+import {bindRoleChannel} from './role-channel.mjs';
 import {CLOCK_SCHEMA} from './contract.mjs';
 import {byteNetworkPolicy} from './byte-network.mjs';
 const deny=()=>{throw Error('RUNTIME_UNKNOWN');};

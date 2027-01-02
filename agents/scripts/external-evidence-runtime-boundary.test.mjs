@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {spawnSync} from 'node:child_process';
 import {createRuntimeBoundary,isRuntimeBoundary} from '../evidence-storage/runtime-boundary.mjs';
 import {serveRoleWorker} from '../evidence-storage/role-worker.mjs';
 import {digest} from '../evidence-storage/readback.mjs';
@@ -223,4 +224,23 @@ test('drained GET with UNKNOWN/malformed/throw settlement immediately poisons an
   await assert.rejects(()=>f.boundary.request(verifier,'verifier',{operation:'GET_RETENTION_EXACT_VERSION'},{}));
   assert.deepEqual(dispatches,['PUT','GET_EXACT_VERSION']);
  }
+});
+
+
+test('the supervisor can load without loading the role-only SDK',()=>{
+ const entry=new URL('../evidence-storage/supervised-storage-attempt.mjs',import.meta.url).href;
+ const code=`
+  import {registerHooks} from 'node:module';
+  registerHooks({resolve(specifier,context,next){
+   if(specifier==='@aws-sdk/client-s3'||specifier==='@smithy/node-http-handler')
+    throw Error('ROLE_SDK_IMPORTED');
+   return next(specifier,context);
+  }});
+  const supervisor=await import(process.argv[1]);
+  if(typeof supervisor.createSupervisedStorageAttempt!=='function')process.exit(1);
+ `;
+ const child=spawnSync(process.execPath,['--input-type=module','-e',code,entry],
+  {encoding:'utf8',timeout:5000});
+ assert.ifError(child.error);
+ assert.equal(child.status,0,child.stderr);
 });
