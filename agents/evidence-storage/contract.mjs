@@ -29,6 +29,13 @@ function hash(v) { return createHash('sha256').update(canonical(v)).digest('hex'
 // Accept raw JSON only to retain duplicate-key provenance and reject objects /
 // proxies / accessors without executing them. Error codes never echo values.
 export function parseContractJSON(raw) {
+ return parseBoundedJSON(raw,LIMITS.jsonDepth);
+}
+export function parseNftJSON(raw) {
+ // nft match expressions nest payload and flag selectors more deeply.
+ return parseBoundedJSON(raw,16);
+}
+function parseBoundedJSON(raw,maxDepth) {
  if (typeof raw !== 'string' || Buffer.byteLength(raw) > LIMITS.jsonBytes) throw Error('INPUT_BOUND');
  let pos = 0, nodes = 0;
  const ws = () => { while (pos < raw.length && /[\x20\x09\x0a\x0d]/.test(raw[pos])) pos++; };
@@ -42,7 +49,7 @@ export function parseContractJSON(raw) {
   throw Error('JSON_SYNTAX');
  };
  const value = depth => {
-  if (++nodes > LIMITS.jsonNodes || depth > LIMITS.jsonDepth) throw Error('STRUCTURE_BOUND'); ws();
+  if (++nodes > LIMITS.jsonNodes || depth > maxDepth) throw Error('STRUCTURE_BOUND'); ws();
   if (raw[pos] === '"') return string();
   if (raw[pos] === '{') {
    pos++; ws(); const out = Object.create(null), keys = new Set(); if (raw[pos] === '}') { pos++; return out; }
