@@ -200,3 +200,20 @@ claim and receipt. The receipt binds the original plan, approved policy,
 namespace and ruleset instance to the sealed counters. Live provisioning of
 the namespace, rule installation and teardown evidence remain obligations
 of the external supervisor.
+
+## Read-only preflight
+
+`validateStoragePreflight` accepts bounded raw JSON for the original plan,
+attempt, profile and owner, directional network policy, original approval,
+current clock, and supervisor, network, role and custody attestations.
+The original approval pins the network policy and each attestation digest.
+The matcher checks the attempt and boot bindings, deadlines, policy and
+role identities, and separate network custody. Missing, expired, malformed,
+or mismatched inputs return `UNKNOWN`.
+
+`EVIDENCE_MATCHED_UNVERIFIED` means the supplied artifacts agree.
+The matcher grants no execution or retry authority and performs no host,
+credential, namespace or network operations. The host supervisor must
+obtain original approval from trusted custody, independently establish
+the facts it attests, and enforce the live limits. A successful preflight
+does not establish live RustFS or AGE #81 retention qualification.
