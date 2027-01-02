@@ -115,7 +115,7 @@ test('a rejected preflight never opens the supervisor or consumes a claim',async
 function settlement(){
  const {plan,clock}=fixture();
  const handoff={originalPlanDigest:digest(plan),bootDigest:plan.bootDigest,timeEvidenceDigest:clock.timeEvidenceDigest,
-  networkBindingDigest:pin('2'),byteReceiptDigest:pin('3'),observedMonotonicMs:150};
+  networkBindingDigest:pin('2'),byteReceiptDigest:pin('3'),observedEpochMs:clock.nowEpochMs,observedMonotonicMs:150};
  const accounting={handoffDigest:digest(handoff),bootDigest:plan.bootDigest,settledMonotonicMs:170,
   workerEmpty:true,hostAccountingSettled:true,domainsDisjoint:true,workerCpuUsec:1500000,hostCpuUsec:500000,
   evidenceDigest:pin('4')};
@@ -131,6 +131,14 @@ test('the independent collector accepts matched settlement at exactly 2 CPU seco
  assert.equal(r.remoteQualification,'UNPROVEN');
 });
 
+test('final settlement refuses an epoch rollback since handoff even if monotonic time advances',()=>{
+ const f=settlement();
+ f.clock.nowEpochMs=950;
+ const r=validateFinalStorageAccounting(args(f));
+ assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE');
+ assert.equal(r.errors[0].code,'FINAL_ACCOUNTING_MISMATCH');
+});
+
 test('missing, late or misbound settlement, overlapping domains and CPU overshoot are refused',()=>{
  for(const change of [
   f=>delete f.accounting,
@@ -138,6 +146,10 @@ test('missing, late or misbound settlement, overlapping domains and CPU overshoo
   f=>{f.accounting.domainsDisjoint=false;},
   f=>{f.accounting.hostAccountingSettled=false;},
   f=>{f.handoff.byteReceiptDigest=pin('5');},
+  f=>{
+   f.handoff.observedEpochMs=f.plan.issuedEpochMs-1;
+   f.accounting.handoffDigest=digest(f.handoff);
+  },
   f=>{f.accounting.settledMonotonicMs=149;},
   f=>{f.clock.nowMonotonicMs=190;},
   f=>{f.clock.bootDigest=pin('5');},

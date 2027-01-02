@@ -8,7 +8,7 @@ const exact=value=>({exact:value});
 const networkSchema={endpoint:'text',address:'text',maxTxBytes:'integer',maxRxBytes:'integer'};
 const handoffSchema={
  originalPlanDigest:'digest',bootDigest:'digest',timeEvidenceDigest:'digest',networkBindingDigest:'digest',
- byteReceiptDigest:'digest',observedMonotonicMs:'integer',
+ byteReceiptDigest:'digest',observedEpochMs:'integer',observedMonotonicMs:'integer',
 };
 const accountingSchema={
  handoffDigest:'digest',bootDigest:'digest',settledMonotonicMs:'integer',
@@ -53,7 +53,7 @@ export function createSupervisedStorageAttempt({
    const handoff={
     originalPlanDigest:digest(plan),bootDigest:plan.bootDigest,timeEvidenceDigest:initial.timeEvidenceDigest,
     networkBindingDigest:state.network.bindingDigest,byteReceiptDigest:digest(runResult.receipts.byteReadback),
-    observedMonotonicMs:current.nowMonotonicMs,
+    observedEpochMs:current.nowEpochMs,observedMonotonicMs:current.nowMonotonicMs,
    };
    return frozen({...runResult,consistency:'PENDING_ACCOUNTING',handoff});
   }catch{
@@ -73,7 +73,8 @@ export function validateFinalStorageAccounting({planJSON,handoffJSON,accountingJ
   if(handoff.originalPlanDigest!==digest(plan)||handoff.bootDigest!==plan.bootDigest||
    accounting.handoffDigest!==digest(handoff)||accounting.bootDigest!==plan.bootDigest||
    clock.bootDigest!==plan.bootDigest||clock.timeEvidenceDigest!==handoff.timeEvidenceDigest||
-   clock.nowEpochMs<plan.issuedEpochMs||handoff.observedMonotonicMs<plan.issuedMonotonicMs||
+   handoff.observedEpochMs<plan.issuedEpochMs||clock.nowEpochMs<handoff.observedEpochMs||
+   handoff.observedMonotonicMs<plan.issuedMonotonicMs||
    accounting.settledMonotonicMs<handoff.observedMonotonicMs||accounting.settledMonotonicMs>clock.nowMonotonicMs||
    clock.nowMonotonicMs>=plan.originalDeadlineMonotonicMs)
    return unknown('FINAL_ACCOUNTING_MISMATCH');
