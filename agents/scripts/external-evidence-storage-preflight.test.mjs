@@ -4,6 +4,7 @@ import { PROFILE_SCHEMA, PLAN_SCHEMA } from '../evidence-storage/contract.mjs';
 import { byteNetworkPolicy } from '../evidence-storage/byte-network.mjs';
 import { digest } from '../evidence-storage/readback.mjs';
 import { validateStoragePreflight } from '../evidence-storage/storage-preflight.mjs';
+import { createSupervisedStorageAttempt, validateFinalStorageAccounting } from '../evidence-storage/supervised-storage-attempt.mjs';
 
 const pin=char=>char.repeat(64);
 function fill(schema) {
@@ -93,4 +94,72 @@ test('duplicate keys and caller assertions cannot substitute for approval',()=>{
  assert.equal(validateStoragePreflight(input).status,'UNKNOWN');
  const f=fixture();f.approval.executionAuthorized=true;
  check(f,'UNKNOWN','INVALID_EVIDENCE');
+});
+
+test('a rejected preflight never opens the supervisor or consumes a claim',async()=>{
+ const f=fixture(),calls=[];
+ f.clock.bootDigest=pin('9');
+ const attempt=createSupervisedStorageAttempt({
+  ...args(f),clock:()=>JSON.stringify(f.clock),
+  watchdog:{admitProcessDomain(){calls.push('admit');}},
+  uploadStore:{consume(){calls.push('consume');}},
+ });
+ const result=await attempt(new Uint8Array(131072));
+ assert.equal(result.consistency,'UNKNOWN_NONACCEPTANCE');
+ assert.equal(result.errors[0].code,'PREFLIGHT_REFUSED');
+ assert.equal(result.safeToResend,false);
+ assert.deepEqual(calls,[]);
+ assert.equal((await attempt()).errors[0].code,'ATTEMPT_CONSUMED');
+});
+
+function settlement(){
+ const {plan,clock}=fixture();
+ const handoff={originalPlanDigest:digest(plan),bootDigest:plan.bootDigest,timeEvidenceDigest:clock.timeEvidenceDigest,
+  networkBindingDigest:pin('2'),byteReceiptDigest:pin('3'),observedEpochMs:clock.nowEpochMs,observedMonotonicMs:150};
+ const accounting={handoffDigest:digest(handoff),bootDigest:plan.bootDigest,settledMonotonicMs:170,
+  workerEmpty:true,hostAccountingSettled:true,domainsDisjoint:true,workerCpuUsec:1500000,hostCpuUsec:500000,
+  evidenceDigest:pin('4')};
+ clock.nowMonotonicMs=180;
+ return {plan,handoff,accounting,clock};
+}
+
+test('the independent collector accepts matched settlement at exactly 2 CPU seconds as unverified',()=>{
+ const r=validateFinalStorageAccounting(args(settlement()));
+ assert.equal(r.consistency,'MATCHED_UNVERIFIED');
+ assert.equal(r.finalAccounting.totalCpuUsec,2000000);
+ assert.equal(r.executionAuthorized,false);
+ assert.equal(r.remoteQualification,'UNPROVEN');
+});
+
+test('final settlement refuses an epoch rollback since handoff even if monotonic time advances',()=>{
+ const f=settlement();
+ f.clock.nowEpochMs=950;
+ const r=validateFinalStorageAccounting(args(f));
+ assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE');
+ assert.equal(r.errors[0].code,'FINAL_ACCOUNTING_MISMATCH');
+});
+
+test('missing, late or misbound settlement, overlapping domains and CPU overshoot are refused',()=>{
+ for(const change of [
+  f=>delete f.accounting,
+  f=>{f.accounting.workerEmpty=false;},
+  f=>{f.accounting.domainsDisjoint=false;},
+  f=>{f.accounting.hostAccountingSettled=false;},
+  f=>{f.handoff.byteReceiptDigest=pin('5');},
+  f=>{
+   f.handoff.observedEpochMs=f.plan.issuedEpochMs-1;
+   f.accounting.handoffDigest=digest(f.handoff);
+  },
+  f=>{f.accounting.settledMonotonicMs=149;},
+  f=>{f.clock.nowMonotonicMs=190;},
+  f=>{f.clock.bootDigest=pin('5');},
+  f=>{f.accounting.hostCpuUsec++;},
+ ]){
+  const f=settlement();
+  change(f);
+  const r=validateFinalStorageAccounting(args(f));
+  assert.equal(r.consistency,'UNKNOWN_NONACCEPTANCE');
+  assert.equal(r.executionAuthorized,false);
+  assert.equal(r.safeToResend,false);
+ }
 });

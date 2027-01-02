@@ -24,6 +24,22 @@ collector, and verify teardown even when the worker or primary watchdog
 fails. The existing storage preflight is a matcher of sealed evidence and
 cannot establish any of these properties by itself.
 
+## Source-level attempt and settlement
+
+`createSupervisedStorageAttempt` validates the sealed preflight before opening
+the byte-only runner. It consumes a single invocation. Successful upload,
+exact-version readback, and network teardown yield `PENDING_ACCOUNTING` and
+an immutable handoff bound to the plan, boot, clock, network, and readback.
+
+After both accounting domains have exited, an independent collector must pin
+their cgroup identities, prove teardown and non-overlap, and measure cumulative
+CPU use. `validateFinalStorageAccounting` validates the collector's submission
+against the handoff and original deadline. Combined use above 2,000,000 µs
+or missing or inconsistent evidence yields `UNKNOWN_NONACCEPTANCE`.
+A matching result remains `MATCHED_UNVERIFIED`. The caller must provide the
+trusted watchdog and collector, establish their custody, and enforce limits
+during execution.
+
 ## Fixed read-only inventory
 
 Run from the repository root:
