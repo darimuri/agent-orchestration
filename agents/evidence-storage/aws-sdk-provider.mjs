@@ -11,9 +11,10 @@ import {NodeHttpHandler} from '@smithy/node-http-handler';
 import {decoded,digest,version,frozen,knownObservation} from './readback.mjs';
 import {CLOCK_SCHEMA} from './contract.mjs';
 import {byteNetworkPolicy} from './byte-network.mjs';
+import {PROVIDER_SCHEMA} from './provider-schema.mjs';
 const exact=x=>({exact:x});
 export const SDK_OVERHEAD_BYTES=33554432; // conservative admission reserve, NOT RSS proof
-export const PROVIDER_SCHEMA=frozen({version:exact(2),role:{oneOf:['uploader','verifier','observer']},endpoint:'text',bucket:'text',key:'text',region:'text',addressing:exact('path'),providerRef:'digest',transportRef:'digest',principalDigest:'digest',custodyDigest:'digest',caDigest:'digest',creationEvidenceDigest:'digest',clockEvidenceDigest:'digest',expectedBytes:'integer',expectedSha256:'digest',memoryBytes:'integer',issuedMonotonicMs:'integer',originalDeadlineMonotonicMs:'integer',bootDigest:'digest',validUntilEpochMs:'integer'});
+export {PROVIDER_SCHEMA};
 const fail=()=>{throw Error('TRANSPORT_UNKNOWN');};
 const bytesHash=b=>createHash('sha256').update(b).digest('hex');
 const operations={uploader:['PUT'],verifier:['GET_EXACT_VERSION','GET_RETENTION_EXACT_VERSION'],observer:['GET_BUCKET_VERSIONING','GET_BUCKET_LOCK_CONFIG']};
